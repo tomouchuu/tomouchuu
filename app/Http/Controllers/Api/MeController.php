@@ -15,7 +15,8 @@ class MeController extends Controller
     public function me() {
         return response()->json([
             'name' => 'Thomas Moore',
-            'location' => 'Chelmsford, Essex, England',
+            'location' => 'Chelmsford',
+            'based' => 'London',
             'birthday' => 'REMOVED',
             'work' => [
                 [
