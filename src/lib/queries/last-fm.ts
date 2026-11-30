@@ -20,33 +20,32 @@ export async function fetchLastfmData(
 ): Promise<LastfmResult> {
   const app = getApp(baseUrl, fetcher);
 
-  const latestResp = (await app.api.lastfm.latest.get()) as {
-    data?: LastFmLatestTrack | null;
-  };
-  const initial = (latestResp?.data ?? latestResp) as
-    | LastFmLatestTrack
-    | null
-    | undefined;
+  // Eden resolves (rather than throws) on HTTP errors, returning
+  // `{ data: null, error }`, so check `error` before reading `data`.
+  const latestResp = await app.api.lastfm.latest.get();
+  const initial: LastFmLatestTrack | null = latestResp.error
+    ? null
+    : latestResp.data;
 
   if (!initial) {
     throw new Error("No initial data");
   }
 
-  const albumResp = (await app.api.lastfm.album.post({
+  const albumResp = await app.api.lastfm.album.post({
     album: initial.album,
     artist: initial.artist,
-  })) as { data?: LastFmAlbum };
-  const artistResp = (await app.api.lastfm.artist.post({
+  });
+  const artistResp = await app.api.lastfm.artist.post({
     artist: initial.artist,
-  })) as { data?: LastFmArtist };
-  const trackResp = (await app.api.lastfm.track.post({
+  });
+  const trackResp = await app.api.lastfm.track.post({
     artist: initial.artist,
     track: initial.track,
-  })) as { data?: LastFmTrack };
+  });
 
-  const album = (albumResp?.data ?? albumResp) as LastFmAlbum | null;
-  const artist = (artistResp?.data ?? artistResp) as LastFmArtist | null;
-  const track = (trackResp?.data ?? trackResp) as LastFmTrack | null;
+  const album: LastFmAlbum | null = albumResp.error ? null : albumResp.data;
+  const artist: LastFmArtist | null = artistResp.error ? null : artistResp.data;
+  const track: LastFmTrack | null = trackResp.error ? null : trackResp.data;
 
   if (!album && !artist && !track) {
     throw new Error("No data found");
@@ -56,6 +55,6 @@ export async function fetchLastfmData(
     album: album ?? null,
     artist: artist ?? null,
     track: track ?? null,
-    isLive: initial?.isLive,
+    isLive: initial.isLive,
   };
 }

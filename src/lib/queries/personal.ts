@@ -24,5 +24,10 @@ export async function fetchPersonalData(
   const app = getApp(baseUrl, fetcher);
   const resp = await app.api.personal.get();
 
+  // Eden resolves with `{ data: null, error }` on HTTP errors instead of throwing.
+  if (resp.error || !resp.data) {
+    throw new Error("Could not load personal data");
+  }
+
   return resp.data as PersonalData;
 }
