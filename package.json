@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "preview": "bun run build && wrangler dev",
+    "preview": "bun run build && npx wrangler preview",
+    "preview:local": "bun run build && wrangler dev",
     "deploy": "bun run build && wrangler deploy",
     "cf-typegen": "wrangler types",
     "prepare": "bun run paraglide && (svelte-kit sync || echo '')",
