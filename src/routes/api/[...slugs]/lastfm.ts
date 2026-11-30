@@ -41,7 +41,7 @@ export const lastfm = new Elysia({
 })
   .post(
     "/album",
-    async ({ body }): Promise<LastFmAlbum | Error> => {
+    async ({ body }): Promise<LastFmAlbum> => {
       const url = new URL("https://ws.audioscrobbler.com/2.0/");
       url.searchParams.append("user", `TminatorT`);
       url.searchParams.append("api_key", getLastFmApiKey());
@@ -77,7 +77,7 @@ export const lastfm = new Elysia({
   )
   .post(
     "/artist",
-    async ({ body }): Promise<LastFmArtist | Error> => {
+    async ({ body }): Promise<LastFmArtist> => {
       const url = new URL("https://ws.audioscrobbler.com/2.0/");
       url.searchParams.append("user", `TminatorT`);
       url.searchParams.append("api_key", getLastFmApiKey());
@@ -111,7 +111,7 @@ export const lastfm = new Elysia({
   )
   .post(
     "/track",
-    async ({ body }): Promise<LastFmTrack | Error> => {
+    async ({ body }): Promise<LastFmTrack> => {
       const url = new URL("https://ws.audioscrobbler.com/2.0/");
       url.searchParams.append("user", `TminatorT`);
       url.searchParams.append("api_key", getLastFmApiKey());
@@ -145,7 +145,7 @@ export const lastfm = new Elysia({
       }),
     },
   )
-  .get("/latest", async (): Promise<LastFmLatestTrack | Error> => {
+  .get("/latest", async (): Promise<LastFmLatestTrack> => {
     const url = new URL("https://ws.audioscrobbler.com/2.0/");
     url.searchParams.append("user", `TminatorT`);
     url.searchParams.append("api_key", getLastFmApiKey());

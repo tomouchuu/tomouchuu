@@ -139,4 +139,82 @@ describe("fetchLastfmData", () => {
 
     expect(result.isLive).toBe(true);
   });
+
+  describe("when the API returns errors", () => {
+    const failed = (status: number) => ({
+      data: null,
+      error: { status, value: "Upstream error" },
+    });
+
+    const mockApi = (overrides: {
+      latest?: unknown;
+      album?: unknown;
+      artist?: unknown;
+      track?: unknown;
+    }) => ({
+      api: {
+        lastfm: {
+          latest: {
+            get: vi.fn().mockResolvedValue(
+              overrides.latest ?? {
+                data: { artist: "Artist", album: "Album", track: "Track", isLive: false },
+                error: null,
+              },
+            ),
+          },
+          album: {
+            post: vi.fn().mockResolvedValue(
+              overrides.album ?? {
+                data: { name: "Album", playedCount: 1, url: "https://last.fm/album" },
+                error: null,
+              },
+            ),
+          },
+          artist: {
+            post: vi.fn().mockResolvedValue(
+              overrides.artist ?? {
+                data: { name: "Artist", playedCount: 1, url: "https://last.fm/artist" },
+                error: null,
+              },
+            ),
+          },
+          track: {
+            post: vi.fn().mockResolvedValue(
+              overrides.track ?? {
+                data: { name: "Track", playedCount: 1, url: "https://last.fm/track" },
+                error: null,
+              },
+            ),
+          },
+        },
+      },
+    });
+
+    it("rejects when the latest track request fails", async () => {
+      const { treaty } = await import("@elysiajs/eden");
+      vi.mocked(treaty).mockReturnValueOnce(mockApi({ latest: failed(500) }) as any);
+
+      await expect(fetchLastfmData()).rejects.toThrow("No initial data");
+    });
+
+    it("returns null for a failed detail request instead of the raw response", async () => {
+      const { treaty } = await import("@elysiajs/eden");
+      vi.mocked(treaty).mockReturnValueOnce(mockApi({ album: failed(500) }) as any);
+
+      const result = await fetchLastfmData();
+
+      expect(result.album).toBeNull();
+      expect(result.artist?.name).toBe("Artist");
+      expect(result.track?.name).toBe("Track");
+    });
+
+    it("rejects when every detail request fails", async () => {
+      const { treaty } = await import("@elysiajs/eden");
+      vi.mocked(treaty).mockReturnValueOnce(
+        mockApi({ album: failed(500), artist: failed(500), track: failed(500) }) as any,
+      );
+
+      await expect(fetchLastfmData()).rejects.toThrow("No data found");
+    });
+  });
 });
