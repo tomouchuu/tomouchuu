@@ -16,5 +16,14 @@
   ],
   "observability": {
     "enabled": true
+  },
+  // Worker Previews (`npx wrangler preview`). Previews don't inherit production
+  // settings: assets and compatibility settings stay top-level, routes must not
+  // be repeated here, and secrets (LASTFM_API_KEY) are set via
+  // `npx wrangler preview base-config secret put`.
+  "previews": {
+    "observability": {
+      "enabled": true
+    }
   }
 }

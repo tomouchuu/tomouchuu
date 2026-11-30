@@ -15,23 +15,34 @@ bun run dev
 ```
 
 The Last.fm API routes require `LASTFM_API_KEY`. Copy `.dev.vars.example` to
-`.dev.vars` and replace the placeholder for local Cloudflare previews.
+`.dev.vars` and replace the placeholder for local Cloudflare runs
+(`bun run preview:local`).
 
 ## Cloudflare Workers
 
 The SvelteKit app is configured for Cloudflare Workers with Static Assets.
 
 ```sh
-bun run preview
-bun run deploy
+bun run preview:local # build and run the Worker locally with wrangler dev
+bun run preview       # build and create a Worker Preview (npx wrangler preview)
+bun run deploy        # build and deploy to production
 ```
 
-Add the production API key to Cloudflare before the first deployment:
+Production settings live at the top level of `wrangler.jsonc`. Worker Preview
+settings live in its `previews` block, because Previews don't inherit
+production settings. Keep the production custom domain route out of
+`previews`.
+
+Add the Last.fm API key to Cloudflare for production and for Previews before
+the first deployment:
 
 ```sh
 bunx wrangler secret put LASTFM_API_KEY
+npx wrangler preview base-config secret put LASTFM_API_KEY
 ```
 
 For automatic deployments, connect this GitHub repository in Cloudflare
-Workers Builds and use `bun run deploy` as the deploy command. Cloudflare Web
-Analytics can be enabled from the domain dashboard without a client SDK.
+Workers Builds. Use `bun run build` as the build command, `bun run deploy` as
+the deploy command and `npx wrangler preview` as the preview command.
+Cloudflare Web Analytics can be enabled from the domain dashboard without a
+client SDK.
