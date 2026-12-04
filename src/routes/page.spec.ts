@@ -11,7 +11,8 @@ describe("+page.ts", () => {
     vi.clearAllMocks();
   });
 
-  it("should prefetch lastfm query", async () => {
+  // The Last.fm widget is hidden, so the page no longer prefetches it.
+  it("should not prefetch the lastfm query", async () => {
     const queryClient = new QueryClient();
     const prefetchSpy = vi.spyOn(queryClient, "prefetchQuery");
 
@@ -19,11 +20,11 @@ describe("+page.ts", () => {
       parent: async () => ({ queryClient }),
     } as any);
 
+    expect(prefetchSpy).not.toHaveBeenCalledWith(
+      expect.objectContaining({ queryKey: ["lastfm"] })
+    );
     expect(prefetchSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        queryKey: ["lastfm"],
-        queryFn: expect.any(Function),
-      })
+      expect.objectContaining({ queryKey: ["personal"] })
     );
   });
 });

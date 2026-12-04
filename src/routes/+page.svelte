@@ -3,7 +3,9 @@
   import { Avatar, AvatarFallback, AvatarImage } from "$lib/components/ui/avatar/index.js";
   import { m } from '$lib/paraglide/messages.js';
 
-  import LastFm from "$lib/components/homepage/last-fm/index.svelte";
+  // Last.fm widget hidden: the Last.fm API now requires a Pro subscription
+  // (error 33). Restore this import and the section below to bring it back.
+  // import LastFm from "$lib/components/homepage/last-fm/index.svelte";
   import Socials from "$lib/components/socials/index.svelte";
   import Status from "$lib/components/homepage/status/index.svelte";
   import Toggles from '$lib/components/toggles/index.svelte';
@@ -55,9 +57,11 @@
     </a>
   </div>
 
+  <!-- Last.fm widget hidden until the Last.fm API key issue is resolved.
   <section class="w-full my-4">
     <LastFm />
   </section>
+  -->
 
   <section class="w-2/3 mt-2 mb-4">
     <Socials socials={personal.data?.contact} />
