@@ -41,6 +41,11 @@ bunx wrangler secret put LASTFM_API_KEY
 npx wrangler preview base-config secret put LASTFM_API_KEY
 ```
 
+If the Last.fm widget shows "Could not load lastfm data", check the Worker logs
+for `[lastfm]` lines. They include Last.fm's `error` code and `message` (never
+the key): 10 means an invalid key, 29 means rate limited, and 33 means the key
+owner's account needs an active Last.fm Pro subscription.
+
 For automatic deployments, connect this GitHub repository in Cloudflare
 Workers Builds. Use `bun run build` as the build command, `bun run deploy` as
 the deploy command and `npx wrangler preview` as the preview command.
