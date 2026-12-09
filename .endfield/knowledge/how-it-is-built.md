@@ -1,0 +1,9 @@
+# How it is built, tested, deployed (from thread history; survey of the repo pending)
+
+- Package manager/runtime: bun. Scripts (from threads): `bun run check` (svelte-check; 0 errors, 2 known Svelte `state_referenced_locally` warnings in `+layout.svelte` and `socials/index.svelte`), `bun run test` (vitest, 14 files ~90 tests), `bun run build`, `bun run deploy`, `bun run preview` (= build + `npx wrangler preview`), `preview:local` (old `wrangler dev` flow).
+- CI (`.github/workflows`): `test.yml` runs tests; `ci` workflow (added in PR #13) runs typecheck + build. Per Thomas: `push` only on main, `pull_request` for branches.
+- Deploy: Cloudflare Workers Builds (production on push to main; custom domain `tomo.uchuu.dev`). `wrangler.jsonc` has an `ASSETS` binding and a top-level `previews` block (Worker Previews, not an `env.preview`; assets/compat settings stay top-level; do not copy routes). wrangler 4.145.0 installed.
+- Secret: `LASTFM_API_KEY` (production: `bunx wrangler secret put`; previews: `npx wrangler preview base-config secret put LASTFM_API_KEY`). Needs a new key/Pro if the widget returns.
+- Manual Cloudflare dashboard bits still to confirm with Thomas after the Previews switch: Workers Builds commands (build `bun run build`, deploy `bun run deploy`, preview `npx wrangler preview`), Preview secret. Deploys/credentials are Perlica's area; I only describe them.
+- Gotchas: Eden (Elysia client) returns `{data: null, error}` instead of throwing, so always check `error` first. `server.spec.ts` builds the `Request` before stubbing `Function` (Node 24 undici reads `Function.prototype`). Vite may re-optimise after a fresh `bun install`, giving a one-off browser-spec failure; rerun. Overrides in package.json: cookie, picomatch, vite, @types/node (^24).
+- `docs/` and `web-readme.md` hold project docs (web-readme covers previews/commands).
