@@ -1,21 +1,65 @@
 import { Elysia } from "elysia";
 
+const discordId = "105753535659921408";
+
+export type DiscordStatus = "online" | "idle" | "dnd" | "offline";
+
+export type DiscordPresence = {
+  image?: string;
+  status?: DiscordStatus;
+  location?: string;
+};
+
+const discordStatuses: readonly string[] = ["online", "idle", "dnd", "offline"];
+
+/**
+ * Fetches Discord presence from Lanyard. Never throws: any failure (network error,
+ * non-OK response, `success: false`, missing fields) yields an empty presence so
+ * the hardcoded profile data can still be served.
+ */
+export async function fetchDiscordPresence(): Promise<DiscordPresence> {
+  try {
+    const response = await fetch(`https://api.lanyard.rest/v1/users/${discordId}`);
+    if (!response.ok) {
+      return {};
+    }
+
+    const body = await response.json();
+    if (!body?.success || !body.data) {
+      return {};
+    }
+
+    const { data } = body;
+    const avatar = data.discord_user?.avatar;
+    const status = data.discord_status;
+    const location = data.kv?.location;
+
+    return {
+      image: typeof avatar === "string" && avatar
+        ? `https://cdn.discordapp.com/avatars/${discordId}/${avatar}.webp?size=256`
+        : undefined,
+      status: typeof status === "string" && discordStatuses.includes(status)
+        ? (status as DiscordStatus)
+        : undefined,
+      location: typeof location === "string" && location ? `Currently in ${location}` : undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
 export const personal = new Elysia({
   aot: false,
   normalize: "typebox",
   prefix: "/personal",
 }).get("/", async () => {
-  const discordId = "105753535659921408";
-  const discordPresence = await fetch(`https://api.lanyard.rest/v1/users/${discordId}`);
-  const discordPresenceData = await discordPresence.json();
-
-  const image = `https://cdn.discordapp.com/avatars/${discordId}/${discordPresenceData.data.discord_user.avatar}.webp?size=256`;
+  const { image, status, location } = await fetchDiscordPresence();
 
   return {
     name: "Thomas Moore",
     image,
-    status: discordPresenceData.data.discord_status,
-    location: `Currently in ${discordPresenceData.data.kv.location}`,
+    status,
+    location,
     contact: {
       email: "thomas.moore@hey.com",
       twitter: "https://www.twitter.com/tomouchuu",
@@ -41,7 +85,7 @@ export const personal = new Elysia({
       },
       {
         company: "Essex County Council",
-        date: "November 2020 - Feburary 2022",
+        date: "November 2020 - February 2022",
         description:
           "Working within the Product team of Service Transformation with the aim to build and use new tools to change the way the council operates to be better for staff and residents.",
         title: "Frontend Web Developer",
@@ -67,10 +111,10 @@ export const personal = new Elysia({
         company: "Progressive Marketing / DB Training",
         date: "September 2011 - May 2012",
         description:
-          "As an apprentice, I was learning key skills to build websites from a Designer's PSDs to create a static website for projects. I wasn't on any customer projects but was able to compare my work to the other apprentices in the class and consistenly ranked in the top 3.",
+          "As an apprentice, I was learning key skills to build websites from a Designer's PSDs to create a static website for projects. I wasn't on any customer projects but was able to compare my work to the other apprentices in the class and consistently ranked in the top 3.",
         title: "Apprentice Web Developer",
         url: "",
       },
     ],
-  }
+  };
 });
