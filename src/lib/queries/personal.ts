@@ -10,9 +10,10 @@ export type WorkItem = {
 
 export type PersonalData = {
   name: string;
-  image: string;
-  status: "online" | "idle" | "dnd" | "offline";
-  location: string;
+  // Derived from Lanyard (Discord presence); absent when Lanyard is unavailable.
+  image?: string;
+  status?: "online" | "idle" | "dnd" | "offline";
+  location?: string;
   contact: Record<string, string>;
   work: WorkItem[];
 };
