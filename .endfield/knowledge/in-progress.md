@@ -1,9 +1,14 @@
-# In progress / open (as of 2026-12-09; verify with gh before relying on it)
+# In progress / open (as of 2026-12-09)
 
-- **#22 switch now-playing from Last.fm to ListenBrainz**: Thomas said (4 Dec) "Close this PR, Issue 22, will take it from here". Research PR #21 was closed unmerged; branch `tm/now-playing-options-research` has `docs/now-playing-options.md`, which is WRONG about Cider (Cider supports ListenBrainz natively, no plugin needed). ListenBrainz docs: listenbrainz.readthedocs.io; API `https://api.listenbrainz.org`; `GET /1/user/{user}/playing-now` and `/listens?count=1`, reads need no token, User-Agent `Name/1.0 ( contact )`. Don't start the work: Thomas is driving it.
-- **Last.fm widget hidden** (PR #20): the Last.fm API went Pro-only. Home page section and `+page.ts` prefetch are commented out; API routes, socials link and the error-handling fix remain; test asserts no Last.fm fetch. To restore: uncomment both blocks and flip the test.
-- **#24 update GitHub README and website About**: open, not started.
-- **#14 move busy-calendar's busy/free page here, archive busy-calendar**: large; waits on Thomas's planning. Mine when he plans it (no other Bot for busy-calendar; its T3 project is "calendar").
-- **#16 unpin @types/node**: PR #23 opened by an autonomous thread (check it merged; if open and CI green, merge).
-- Worker Previews switch: dashboard steps may still be pending with Thomas (see `how-it-is-built`).
-- First survey thread (read-only) launched 9 Dec: mcp:67e8c459-bbbd-4340-a018-a2cb860855a2. When it reports, fold its facts into these notes.
+Open PRs: none. Main is clean, CI green, checkout even with origin/main. Open issues: #14, #22, #24 (all Thomas's to start or plan; autonomous work paused).
+
+- **#22 Last.fm → ListenBrainz** [autonomous, medium]: Thomas said (4 Dec) "will take it from here", so don't start unasked. Issue spec: ListenBrainz user `tomouchuu`, `/1/user/tomouchuu/playing-now` falling back to `/listens?count=1`, no token, User-Agent required (`Name/1.0 ( contact )`), cache ~30 s, optional Cover Art Archive art, swap Last.fm profile links, remove `LASTFM_API_KEY` from code/config/docs, tests (playing-now, last listen, empty, API error, network failure). Docs: listenbrainz.readthedocs.io, API `https://api.listenbrainz.org`. Cider supports ListenBrainz natively. The issue links `docs/now-playing-options.md`, which is dead: PR #21 was closed unmerged (file only on branch `tm/now-playing-options-research`, and wrong about Cider).
+- **Last.fm widget hidden** (PR #20, merged): API returns error 33 (Pro needed). Section in `+page.svelte` and prefetch in `+page.ts` commented out; API routes, socials link, error handling stay. Restoring = uncomment + flip the test.
+- **#24 Update GitHub README and website About** [small, planning]: refresh for 26/27: AI prompting, software and models used, inspirations, current projects; less FF14, more general gaming. Needs Thomas's input.
+- **#14 Move busy-calendar's busy/free page here, archive busy-calendar** [large, planning]: bring CalDAV code (with Effect pilot + tests), Fastmail creds as Worker secrets, redirect `busy-calendar.uchuu.dev`, archive repo. Open questions: page path, whether Effect comes along, who links to the old URL. Plan with Thomas first. Mine when planned (busy-calendar's T3 project is "calendar").
+
+## Small known cruft (no issue filed; mention to Thomas only if relevant)
+- Resume link hidden (`cv:` commented in `personal.ts`) but `static/thomas-moore-resume.pdf` still published.
+- `personal.ts`: no error handling around the Lanyard fetch / `data.discord_user`; typos "Feburary", "consistenly"; stale reed.co.uk entry ("moving to react"). web-readme typo "elsyia".
+- `tsconfig.tsbuildinfo` (405 KB) is committed.
+- Outdated deps: wrangler 4.145→4.172, vitest 5.0.3→5.1.2, playwright 1.63→1.65, vite pin 8.3.1 (8.4.2 out), svelte-check, minor tailwind/@types/bun bumps.
