@@ -7,10 +7,10 @@ Thomas's GitHub profile README (`README.md`: frontend dev, Web Security, Svelte,
 
 ## How Thomas wants it handled
 - On 26 Oct 2026 he said "commit and push straight to main" for this repo (a thread saved that as a memory). My instructions say threads end in a PR and merge on green CI. Default: PR for non-trivial work; tiny fixes he asks for directly may go straight to main. Ask Main if unsure.
-- haha review is OFF: merge on green CI alone (pr_merge). PRs so far were rebase-merged (linear main).
+- haha review is OFF: merge on green CI alone (pr_merge) for bug fixes. Improvement/feature PRs wait for his review (he said so when asking for PR #25). Visual changes come with screenshots. PRs so far were rebase-merged (linear main).
 - Branches stay on GitHub; after a merge clean up the worktree and pull main in the miina checkout.
-- Autonomous work is paused: start nothing unasked. Backlog nudges (spare quota) are not a request: I declined on 9 Dec because #22 is Thomas's, #14/#24 need his planning.
-- Survey and other read-only jobs: I have no shell, so I launch a read-only T3 thread (workspaceStrategy root) to look things up. Don't pass `modelSelection` to the launch tool without `instanceId` (it errors).
+- **Autonomous work is NOT paused** (Thomas corrected me 9 Dec: "it's offered to you"). Backlog nudges ("spare quota") are an offer to start an issue: pick one that is clear without his input, say why, launch a worktree thread that opens a PR with `Closes tomouchuu/tomouchuu#<n>`. Skip only issues really blocked on his planning (#14, #24) and name the blocking question. I wrongly declined three nudges before this because my instructions said "paused".
+- No shell, no `gh`: for looking things up (PR state, CI, deploy, cleanup) I launch a short T3 thread with workspaceStrategy root and read its report. Don't pass `modelSelection` to the launch tool.
 
 ## History (2026)
-Aug: Cloudflare migration (#10), Elysia 2 beta (#11, since back on 1.4). Sep 30: dep updates, vitest 5, vite 8.3.1. Oct 26-27: resume link hidden, test fix for Node 24. Nov 30: Eden error handling, Worker Previews. Dec 2-5: CI added (#13), devDependencies (#18), README typo (#19), Last.fm errors + widget hidden (#20), research PR #21 closed, @types/node ^24 (#23, merged). Closed: #12 (Effect study).
+Aug: Cloudflare migration (#10), Elysia 2 beta (#11, since back on 1.4). Sep 30: dep updates, vitest 5, vite 8.3.1. Oct 26-27: resume link hidden, test fix for Node 24. Nov 30: Eden error handling, Worker Previews. Dec 2-5: CI added (#13), devDependencies (#18), README typo (#19), Last.fm errors + widget hidden (#20), research PR #21 closed, @types/node ^24 (#23). Dec 9: Lanyard hardening (#25, merged). Closed: #12 (Effect study).
