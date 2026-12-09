@@ -1,5 +1,5 @@
 import { Elysia } from "elysia";
-import { lastfm } from "../../routes/api/[...slugs]/lastfm";
+import { listenbrainz } from "../../routes/api/[...slugs]/listenbrainz";
 import { personal } from "../../routes/api/[...slugs]/personal";
 
 export const app = new Elysia({
@@ -8,4 +8,4 @@ export const app = new Elysia({
   prefix: "/api",
 })
   .use(personal)
-  .use(lastfm);
+  .use(listenbrainz);
