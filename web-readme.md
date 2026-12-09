@@ -14,9 +14,8 @@ bun install
 bun run dev
 ```
 
-The Last.fm API routes require `LASTFM_API_KEY`. Copy `.dev.vars.example` to
-`.dev.vars` and replace the placeholder for local Cloudflare runs
-(`bun run preview:local`).
+The now-playing widget reads public ListenBrainz data
+(`/api/listenbrainz/latest`), so no API keys or `.dev.vars` are needed.
 
 ## Cloudflare Workers
 
@@ -33,18 +32,10 @@ settings live in its `previews` block, because Previews don't inherit
 production settings. Keep the production custom domain route out of
 `previews`.
 
-Add the Last.fm API key to Cloudflare for production and for Previews before
-the first deployment:
-
-```sh
-bunx wrangler secret put LASTFM_API_KEY
-npx wrangler preview base-config secret put LASTFM_API_KEY
-```
-
-If the Last.fm widget shows "Could not load lastfm data", check the Worker logs
-for `[lastfm]` lines. They include Last.fm's `error` code and `message` (never
-the key): 10 means an invalid key, 29 means rate limited, and 33 means the key
-owner's account needs an active Last.fm Pro subscription.
+The Worker needs no secrets. If the ListenBrainz widget shows "Could not load
+ListenBrainz data", check the Worker logs for `[listenbrainz]` lines: they say
+whether ListenBrainz was unreachable, returned a non-OK HTTP status or sent a
+body the site couldn't parse. Responses are cached for 30 seconds.
 
 For automatic deployments, connect this GitHub repository in Cloudflare
 Workers Builds. Use `bun run build` as the build command, `bun run deploy` as

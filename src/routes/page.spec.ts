@@ -1,9 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { load } from "./+page";
 import { QueryClient } from "@tanstack/svelte-query";
+import { fetchListenBrainzData } from "$lib/queries/listenbrainz";
+import { fetchPersonalData } from "$lib/queries/personal";
+import { load } from "./+page";
 
-vi.mock("$lib/components/homepage/last-fm/index.js", () => ({
-  fetchLastfmData: vi.fn().mockResolvedValue([]),
+vi.mock("$lib/queries/listenbrainz", () => ({
+  fetchListenBrainzData: vi.fn().mockResolvedValue(null),
+}));
+
+vi.mock("$lib/queries/personal", () => ({
+  fetchPersonalData: vi.fn().mockResolvedValue({ name: "Thomas Moore", contact: {}, work: [] }),
 }));
 
 describe("+page.ts", () => {
@@ -11,20 +17,39 @@ describe("+page.ts", () => {
     vi.clearAllMocks();
   });
 
-  // The Last.fm widget is hidden, so the page no longer prefetches it.
-  it("should not prefetch the lastfm query", async () => {
+  it("prefetches the listenbrainz and personal queries", async () => {
+    const queryClient = new QueryClient();
+    const prefetchSpy = vi.spyOn(queryClient, "prefetchQuery");
+    const fetcher = vi.fn<typeof fetch>();
+
+    await load({
+      fetch: fetcher,
+      parent: async () => ({ queryClient }),
+      url: new URL("https://tomo.uchuu.dev/"),
+    } as any);
+
+    expect(prefetchSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ queryKey: ["listenbrainz"] })
+    );
+    expect(prefetchSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ queryKey: ["personal"] })
+    );
+    expect(fetchListenBrainzData).toHaveBeenCalledWith("https://tomo.uchuu.dev", fetcher);
+    expect(fetchPersonalData).toHaveBeenCalledWith("https://tomo.uchuu.dev", fetcher);
+  });
+
+  it("no longer prefetches Last.fm data", async () => {
     const queryClient = new QueryClient();
     const prefetchSpy = vi.spyOn(queryClient, "prefetchQuery");
 
     await load({
+      fetch: vi.fn<typeof fetch>(),
       parent: async () => ({ queryClient }),
+      url: new URL("https://tomo.uchuu.dev/"),
     } as any);
 
     expect(prefetchSpy).not.toHaveBeenCalledWith(
       expect.objectContaining({ queryKey: ["lastfm"] })
-    );
-    expect(prefetchSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ queryKey: ["personal"] })
     );
   });
 });

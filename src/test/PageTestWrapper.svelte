@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { QueryClient, QueryClientProvider } from "@tanstack/svelte-query";
 	import Page from "../routes/+page.svelte";
+	import type { ListenBrainzTrack } from "$lib/queries/listenbrainz";
 	import type { PersonalData } from "$lib/queries/personal";
 
 	const mockPersonalData: PersonalData = {
@@ -32,6 +33,13 @@
 		},
 	});
 	queryClient.setQueryData(["personal"], mockPersonalData);
+	const mockListen: ListenBrainzTrack = {
+		track: "Test Track",
+		artist: "Test Artist",
+		release: "Test Release",
+		nowPlaying: true,
+	};
+	queryClient.setQueryData(["listenbrainz"], mockListen);
 </script>
 
 <QueryClientProvider client={queryClient}>

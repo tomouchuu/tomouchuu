@@ -66,7 +66,7 @@ export const personal = new Elysia({
       github: "https://github.com/tomouchuu",
       instagram: "https://instagram.com/tomouchuu",
       applemusic: "https://itunes.apple.com/profile/tomouchuu",
-      lastfm: "https://www.last.fm/user/TminatorT",
+      listenbrainz: "https://listenbrainz.org/user/tomouchuu/",
       letterboxd: "https://letterboxd.com/tomouchuu/",
       discord: "discord:tomouchuu",
       youtube: "https://www.youtube.com/@Tomouchuu",
