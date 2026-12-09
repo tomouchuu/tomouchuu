@@ -68,11 +68,11 @@
     background-color: #0077b5;
   }
 
-  .socials.lastfm {
-    color: #d51007;
+  .socials.listenbrainz {
+    color: #eb743b;
   }
-  .socials.lastfm:hover {
-    background-color: #d51007;
+  .socials.listenbrainz:hover {
+    background-color: #eb743b;
   }
 
   .socials.applemusic {
@@ -111,6 +111,10 @@
         title = "Apple Music";
         break;
 
+      case "listenbrainz":
+        title = "Find me on ListenBrainz";
+        break;
+
       case "cv":
         title = "My CV";
         break;
@@ -135,7 +139,7 @@
         case "email":
           Icon = MailIcon;
           break;
-        case "lastfm":
+        case "listenbrainz":
           Icon = HeadphonesIcon;
           break;
         case "applemusic":
