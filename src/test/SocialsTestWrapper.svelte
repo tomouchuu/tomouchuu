@@ -7,7 +7,7 @@
 		github: "https://github.com/tomouchuu",
 		instagram: "https://instagram.com/tomouchuu",
 		applemusic: "https://itunes.apple.com/profile/tomouchuu",
-		lastfm: "https://www.last.fm/user/TminatorT",
+		listenbrainz: "https://listenbrainz.org/user/tomouchuu/",
 		discord: "discord:tomouchuu",
 		youtube: "https://www.youtube.com/@Tomouchuu",
 		twitch: "https://www.twitch.tv/tomouchuu",
