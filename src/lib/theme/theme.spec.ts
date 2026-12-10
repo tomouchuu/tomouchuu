@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  THEME_COLORS,
   THEME_PREFERENCES,
   isThemePreference,
   nextThemePreference,
@@ -47,5 +49,22 @@ describe("theme helpers", () => {
     expect(nextThemePreference("light")).toBe("dark");
     expect(nextThemePreference("dark")).toBe("system");
     expect(nextThemePreference("system")).toBe("light");
+  });
+
+  it("uses the theme-color values declared in app.html", () => {
+    const appHtml = readFileSync(new URL("../../app.html", import.meta.url), "utf8");
+    const scriptStart = appHtml.indexOf("<script>");
+
+    // Static no-JS fallback tags, before the inline script so it can update them.
+    const fallbackMeta = (scheme: string, color: string) =>
+      `<meta name="theme-color" content="${color}" media="(prefers-color-scheme: ${scheme})" />`;
+    for (const [scheme, color] of Object.entries(THEME_COLORS)) {
+      const index = appHtml.indexOf(fallbackMeta(scheme, color));
+      expect(index).toBeGreaterThan(-1);
+      expect(index).toBeLessThan(scriptStart);
+    }
+
+    // The inline script picks the same colours before first paint.
+    expect(appHtml).toContain(`dark ? "${THEME_COLORS.dark}" : "${THEME_COLORS.light}"`);
   });
 });
