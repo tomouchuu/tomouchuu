@@ -1,15 +1,15 @@
 <script lang="ts">
-  import thomasImage from "$lib/assets/images/thomas.jpg";
-  import { Avatar, AvatarFallback, AvatarImage } from "$lib/components/ui/avatar/index.js";
-  import { m } from '$lib/paraglide/messages.js';
+  import thomasImage from "#lib/assets/images/thomas.jpg";
+  import { Avatar, AvatarFallback, AvatarImage } from "#lib/components/ui/avatar/index.js";
+  import { m } from '#lib/paraglide/messages.js';
 
-  import ListenBrainz from "$lib/components/homepage/listenbrainz/index.svelte";
-  import Socials from "$lib/components/socials/index.svelte";
-  import Status from "$lib/components/homepage/status/index.svelte";
-  import Toggles from '$lib/components/toggles/index.svelte';
+  import ListenBrainz from "#lib/components/homepage/listenbrainz/index.svelte";
+  import Socials from "#lib/components/socials/index.svelte";
+  import Status from "#lib/components/homepage/status/index.svelte";
+  import Toggles from '#lib/components/toggles/index.svelte';
 
 	import { createQuery } from '@tanstack/svelte-query'
-  import { fetchPersonalData, type PersonalData } from "$lib/queries/personal";
+  import { fetchPersonalData, type PersonalData } from "#lib/queries/personal.ts";
 
   const personal = createQuery<
     PersonalData,

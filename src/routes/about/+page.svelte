@@ -1,10 +1,10 @@
 <script lang="ts">
-  import thomasImage from '$lib/assets/images/thomas.jpg';
-  import * as Breadcrumb from "$lib/components/ui/breadcrumb/index.js";
-  import { Avatar, AvatarFallback, AvatarImage } from "$lib/components/ui/avatar/index.js";
-  import { m } from "$lib/paraglide/messages";
-  import Timeline from "$lib/components/about/timeline/index.svelte";
-  import Toggles from '$lib/components/toggles/index.svelte';
+  import thomasImage from '#lib/assets/images/thomas.jpg';
+  import * as Breadcrumb from "#lib/components/ui/breadcrumb/index.js";
+  import { Avatar, AvatarFallback, AvatarImage } from "#lib/components/ui/avatar/index.js";
+  import { m } from "#lib/paraglide/messages.js";
+  import Timeline from "#lib/components/about/timeline/index.svelte";
+  import Toggles from '#lib/components/toggles/index.svelte';
 </script>
 
 <svelte:head>

@@ -1,3 +1,5 @@
+import adapter from "@sveltejs/adapter-cloudflare";
+import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import devtoolsJson from "vite-plugin-devtools-json";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import tailwindcss from "@tailwindcss/vite";
@@ -8,7 +10,13 @@ import { sveltekit } from "@sveltejs/kit/vite";
 export default defineConfig({
   plugins: [
     tailwindcss(),
-    sveltekit(),
+    sveltekit({
+      // Kit 3 takes its config here instead of svelte.config.js.
+      // Consult https://svelte.dev/docs/kit/integrations
+      // for more information about preprocessors
+      preprocess: vitePreprocess(),
+      adapter: process.env.VITEST === "true" ? undefined : adapter()
+    }),
     paraglideVitePlugin({
       project: "./project.inlang",
       outdir: "./src/lib/paraglide"
