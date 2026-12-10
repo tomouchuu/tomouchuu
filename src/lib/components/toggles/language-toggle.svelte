@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { getLocale, setLocale } from '$lib/paraglide/runtime';
-  import Button from "$lib/components/ui/button/button.svelte";
+  import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
+  import Button from "#lib/components/ui/button/button.svelte";
 
   let locale = getLocale();
 

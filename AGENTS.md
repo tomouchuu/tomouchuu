@@ -8,7 +8,7 @@
 - Vitest runs browser (Playwright Chromium) and node projects; ensure Chromium is available.
 - Follow EditorConfig defaults: LF endings, UTF-8, two-space indents, trailing newline.
 - Prefer TypeScript everywhere and keep `strict` mode clean.
-- Reach for `import type` for types; order imports external → `$lib` aliases → relatives.
+- Reach for `import type` for types; order imports external → `#lib` aliases → relatives.
 - Svelte 5 runes are in use; rely on `$props()`, `$state`, etc., not legacy bind helpers.
 - Components sit in folders with `index.svelte`; name components in PascalCase.
 - Prefer double quotes for strings; reserve template literals for interpolation and i18n helpers (`m.*`).
