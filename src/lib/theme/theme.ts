@@ -17,6 +17,18 @@ export const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 /** Class the Tailwind `dark` variant keys off (see `src/app.css`). */
 export const DARK_CLASS = "dark";
 
+/**
+ * Browser toolbar colour (`<meta name="theme-color">`) for each theme. The
+ * static meta tags and the inline script in `src/app.html` use the same values.
+ */
+export const THEME_COLORS: Readonly<Record<Theme, string>> = {
+  light: "hsl(210 90% 98%)",
+  dark: "hsl(215 40% 12%)"
+};
+
+/** Selects the `theme-color` meta tags declared in `src/app.html`. */
+export const THEME_COLOR_SELECTOR = 'meta[name="theme-color"]';
+
 export const isThemePreference = (value: unknown): value is ThemePreference =>
   typeof value === "string" && (THEME_PREFERENCES as readonly string[]).includes(value);
 
