@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import LanguageToggle from "./language-toggle.svelte";
 
-vi.mock("$lib/paraglide/runtime", () => ({
+vi.mock("#lib/paraglide/runtime.js", () => ({
   getLocale: vi.fn(() => "en"),
   setLocale: vi.fn(),
 }));
@@ -45,7 +45,7 @@ describe("LanguageToggle component", () => {
   });
 
   it("should call setLocale when clicked", async () => {
-    const { setLocale } = await import("$lib/paraglide/runtime");
+    const { setLocale } = await import("#lib/paraglide/runtime.js");
     const mockSetLocale = vi.mocked(setLocale);
 
     render(LanguageToggle);

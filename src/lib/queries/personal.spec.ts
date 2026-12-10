@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { treaty } from "@elysiajs/eden";
-import { fetchPersonalData } from "$lib/queries/personal";
+import { fetchPersonalData } from "#lib/queries/personal.ts";
 
-vi.mock("$lib/utils", () => ({
+vi.mock("#lib/utils.ts", () => ({
   getBaseUrl: vi.fn(() => "http://localhost:3000/"),
 }));
 

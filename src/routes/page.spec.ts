@@ -1,14 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { QueryClient } from "@tanstack/svelte-query";
-import { fetchListenBrainzData } from "$lib/queries/listenbrainz";
-import { fetchPersonalData } from "$lib/queries/personal";
+import { fetchListenBrainzData } from "#lib/queries/listenbrainz.ts";
+import { fetchPersonalData } from "#lib/queries/personal.ts";
 import { load } from "./+page";
 
-vi.mock("$lib/queries/listenbrainz", () => ({
+vi.mock("#lib/queries/listenbrainz.ts", () => ({
   fetchListenBrainzData: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock("$lib/queries/personal", () => ({
+vi.mock("#lib/queries/personal.ts", () => ({
   fetchPersonalData: vi.fn().mockResolvedValue({ name: "Thomas Moore", contact: {}, work: [] }),
 }));
 
