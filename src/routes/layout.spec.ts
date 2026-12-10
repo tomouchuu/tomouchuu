@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { load } from "./+layout";
 import { QueryClient } from "@tanstack/svelte-query";
 
-vi.mock("$app/environment", () => ({
+vi.mock("$app/env", () => ({
   browser: true,
   dev: false,
 }));

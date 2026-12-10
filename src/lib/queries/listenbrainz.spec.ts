@@ -3,7 +3,7 @@ import { fetchListenBrainzData } from "./listenbrainz";
 
 const latestGet = vi.fn();
 
-vi.mock("$lib/queries/index", () => ({
+vi.mock("#lib/queries/index.ts", () => ({
   getApp: vi.fn(() => ({ api: { listenbrainz: { latest: { get: latestGet } } } })),
 }));
 
