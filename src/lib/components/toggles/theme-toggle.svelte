@@ -1,18 +1,40 @@
 <script lang="ts">
   import SunIcon from "@lucide/svelte/icons/sun";
   import MoonIcon from "@lucide/svelte/icons/moon";
+  import MonitorIcon from "@lucide/svelte/icons/monitor";
 
-  import { toggleMode } from "mode-watcher";
   import { Button } from "$lib/components/ui/button/index.js";
+  import { m } from "$lib/paraglide/messages.js";
+  import { nextThemePreference, themeState } from "$lib/theme";
+  import type { ThemePreference } from "$lib/theme";
+
+  const themeNames: Record<ThemePreference, () => string> = {
+    light: () => m.theme_light(),
+    dark: () => m.theme_dark(),
+    system: () => m.theme_system()
+  };
+
+  const current = $derived(themeState.preference);
+  const next = $derived(nextThemePreference(current));
+  const label = $derived(
+    m.theme_toggle_label({ current: themeNames[current](), next: themeNames[next]() })
+  );
 </script>
 
 <Button
   variant="outline"
   size="icon"
-  onclick={toggleMode}
+  onclick={() => themeState.setPreference(next)}
   class="cursor-pointer"
+  aria-label={label}
+  title={label}
+  data-theme-preference={current}
 >
-  <SunIcon class="h-[1.2rem] w-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
-  <MoonIcon class="absolute h-[1.2rem] w-[1.2rem] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
-  <span class="sr-only">Toggle theme</span>
+  {#if current === "light"}
+    <SunIcon class="h-[1.2rem] w-[1.2rem]" aria-hidden="true" />
+  {:else if current === "dark"}
+    <MoonIcon class="h-[1.2rem] w-[1.2rem]" aria-hidden="true" />
+  {:else}
+    <MonitorIcon class="h-[1.2rem] w-[1.2rem]" aria-hidden="true" />
+  {/if}
 </Button>

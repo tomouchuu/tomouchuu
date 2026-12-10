@@ -2,9 +2,8 @@
 	import '../app.css';
   import thomasImage from '$lib/assets/images/thomas.jpg';
 
-  import { ModeWatcher } from "mode-watcher";
-
   import { Separator } from "$lib/components/ui/separator/index.js";
+  import { ThemeWatcher } from "$lib/components/theme-watcher";
   import { m } from '$lib/paraglide/messages.js';
 
   import { QueryClientProvider } from '@tanstack/svelte-query'
@@ -39,7 +38,7 @@
   <meta name="theme-color" content="hsl(215 40% 12%)" media="(prefers-color-scheme: dark)" />
 </svelte:head>
 
-<ModeWatcher />
+<ThemeWatcher />
 
 <QueryClientProvider client={data.queryClient}>
   <div class="min-h-screen flex flex-col">
