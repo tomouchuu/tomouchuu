@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Committed non-source text (agent notes, root docs) is not scanned for classes,
+   so editing it cannot change the generated CSS or asset hashes. */
+@source not "../.endfield";
+@source not "../*.md";
+
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
