@@ -19,18 +19,20 @@ The now-playing widget reads public ListenBrainz data
 
 ## Cloudflare Workers
 
-The SvelteKit app is configured for Cloudflare Workers with Static Assets.
+The SvelteKit app runs on Cloudflare Workers with Static Assets, built by
+`@sveltejs/adapter-cloudflare` and deployed with the
+[`cf` CLI](https://developers.cloudflare.com/cf/).
 
 ```sh
-bun run preview:local # build and run the Worker locally with wrangler dev
-bun run preview       # build and create a Worker Preview (npx wrangler preview)
-bun run deploy        # build and deploy to production
+bun run preview:local # build and serve the built Worker locally in workerd (vite preview)
+bun run preview       # build and create a Worker Preview (cf previews deploy)
+bun run deploy        # build and deploy to production (cf deploy)
+bun run cf-typegen    # write binding and runtime types to .cloudflare/types
 ```
 
-Production settings live at the top level of `wrangler.jsonc`. Worker Preview
-settings live in its `previews` block, because Previews don't inherit
-production settings. Keep the production custom domain route out of
-`previews`.
+The Worker is configured in `cloudflare.config.ts`. `bun run build` writes the
+Cloudflare Build Output to `.cloudflare/output/`. The custom domain is
+production-only; observability applies to production and Previews.
 
 The Worker needs no secrets. If the ListenBrainz widget shows "Could not load
 ListenBrainz data", check the Worker logs for `[listenbrainz]` lines: they say
@@ -39,6 +41,7 @@ body the site couldn't parse. Responses are cached for 30 seconds.
 
 For automatic deployments, connect this GitHub repository in Cloudflare
 Workers Builds. Use `bun run build` as the build command, `bun run deploy` as
-the deploy command and `npx wrangler preview` as the preview command.
+the deploy command and `bun run preview` as the preview command. `cf` needs
+Node.js 22.23+, 24.22+ or 26.12+ (the Workers Builds image ships 24.22.1).
 Cloudflare Web Analytics can be enabled from the domain dashboard without a
 client SDK.
