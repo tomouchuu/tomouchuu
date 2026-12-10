@@ -1,11 +1,9 @@
-# In progress / open (as of 2026-12-09, late)
+# In progress / open (as of 2026-12-10)
 
-Open PRs: none. Main code head = `8a9dd4b` (PR #26 merged 9 Dec 22:01 UTC), CI and Workers Builds green, live site verified. miina checkout: main, clean, only the main worktree left. Open issues: #14, #24, #27.
+Open PRs: none yet. Main code head = `8a9dd4b` (PR #26), CI and Workers Builds green, live site verified. Open issues: #14, #24, #27.
 
-Done 9 Dec: PR #25 (Lanyard hardening) and PR #26 (ListenBrainz now-playing, replaced Last.fm, closed #22). Both Thomas-approved.
-
-## Queued for the next spare-quota nudge
-- **#27 Theme switcher: add a "System" option and make it the default** [autonomous, small], filed 9 Dec at Thomas's request. Scope: Light/Dark/System, System follows `prefers-color-scheme` live, default for new visitors, persisted choice (legacy values still work), no FOUC (inline script in `app.html`), toggle UI + Paraglide labels en/ja, tests, screenshots in the PR. It's a visible change: PR waits for Thomas's "merge it". Pick this first at the next nudge.
+## Running
+- **#27 Theme switcher: add a "System" option and make it the default** [autonomous, small]: thread `mcp:574879a3-b93c-4b5e-ac12-e4500badae7f` started at the 10 Dec spare-quota nudge. Spec in the issue: Light/Dark/System, System follows `prefers-color-scheme` live, default for new visitors, persisted choice (legacy values work), no FOUC (inline script in `app.html`), toggle UI + Paraglide labels en/ja, tests, screenshots. The thread opens a PR `Closes #27` and does NOT merge. Visible change: wait for Thomas's "merge it", then merge with pr_merge (rebase), launch a root verification thread (CI, deploy, live site, worktree cleanup, pull main), update notes.
 
 ## Waiting on Thomas
 - **Delete the obsolete `LASTFM_API_KEY` Worker secrets** in Cloudflare: production (`wrangler secret delete LASTFM_API_KEY`) and the Previews base-config secret. His (or Perlica's) job; remind once, lightly, if it comes up.
