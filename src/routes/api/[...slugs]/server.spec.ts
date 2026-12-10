@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { app } from "$lib/server/api";
+import { app } from "#lib/server/api.ts";
 import { clearListenBrainzCache } from "./listenbrainz";
 
 describe("API server", () => {

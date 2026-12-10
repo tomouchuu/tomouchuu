@@ -1,8 +1,8 @@
 import { page } from "vitest/browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
-import { THEME_STORAGE_KEY, themeState } from "$lib/theme";
-import { mockDarkSchemeQuery } from "$lib/theme/media-query-mock";
+import { THEME_STORAGE_KEY, themeState } from "#lib/theme/index.ts";
+import { mockDarkSchemeQuery } from "#lib/theme/media-query-mock.ts";
 import ThemeToggle from "./theme-toggle.svelte";
 
 const toggleButton = () => page.getByRole("button", { name: /theme/i });
