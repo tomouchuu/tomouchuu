@@ -1,5 +1,5 @@
 import { treaty } from "@elysiajs/eden";
-import { getBaseUrl } from "$lib/utils";
+import { getBaseUrl } from "#lib/utils.ts";
 import type { App } from "../../routes/api/[...slugs]/+server";
 
 export const getApp = (

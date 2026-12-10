@@ -1,4 +1,4 @@
-import { app } from "$lib/server/api";
+import { app } from "#lib/server/api.ts";
 
 export type App = typeof app;
 

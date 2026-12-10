@@ -1,7 +1,7 @@
 <script lang="ts">
-  import * as ButtonGroup from "$lib/components/ui/button-group/index.js";
-  import ThemeToggle from "$lib/components/toggles/theme-toggle.svelte";
-  import LanguageToggle from "$lib/components/toggles/language-toggle.svelte";
+  import * as ButtonGroup from "#lib/components/ui/button-group/index.js";
+  import ThemeToggle from "#lib/components/toggles/theme-toggle.svelte";
+  import LanguageToggle from "#lib/components/toggles/language-toggle.svelte";
 </script>
 
 <ButtonGroup.Root

@@ -1,4 +1,4 @@
-import { getApp } from "$lib/queries/index";
+import { getApp } from "#lib/queries/index.ts";
 
 export type WorkItem = {
   company: string;

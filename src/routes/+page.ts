@@ -1,5 +1,5 @@
-import { fetchListenBrainzData } from "$lib/queries/listenbrainz";
-import { fetchPersonalData } from "$lib/queries/personal";
+import { fetchListenBrainzData } from "#lib/queries/listenbrainz.ts";
+import { fetchPersonalData } from "#lib/queries/personal.ts";
 import type { PageLoad } from "./$types";
 
 export const load: PageLoad = async ({ fetch, parent, url }) => {
