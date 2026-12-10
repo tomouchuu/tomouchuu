@@ -3,6 +3,26 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      // Resolve the theme before first paint to avoid a flash of the wrong
+      // theme. Mirrors src/lib/theme: stored choice ("light" | "dark" |
+      // "system") under "mode-watcher-mode", else follow prefers-color-scheme.
+      // Reads only; nothing is stored until the user picks a theme.
+      (function () {
+        var mode = null;
+        try {
+          mode = localStorage.getItem("mode-watcher-mode");
+        } catch (e) {}
+        var dark =
+          mode === "dark" ||
+          (mode !== "light" &&
+            !!window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var root = document.documentElement;
+        root.classList.toggle("dark", dark);
+        root.style.colorScheme = dark ? "dark" : "light";
+      })();
+    </script>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">

@@ -1,57 +1,82 @@
 import { page } from "vitest/browser";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
+import { THEME_STORAGE_KEY, themeState } from "$lib/theme";
+import { mockDarkSchemeQuery } from "$lib/theme/media-query-mock";
 import ThemeToggle from "./theme-toggle.svelte";
 
-vi.mock("mode-watcher", () => ({
-  toggleMode: vi.fn(),
-}));
+const toggleButton = () => page.getByRole("button", { name: /theme/i });
 
 describe("ThemeToggle component", () => {
-  it("should render toggle button", async () => {
-    render(ThemeToggle);
-
-    const button = page.getByRole("button", { name: /toggle theme/i });
-    await expect.element(button).toBeInTheDocument();
+  beforeEach(() => {
+    localStorage.clear();
+    themeState.preference = "system";
+    themeState.systemPrefersDark = false;
   });
 
-  it("should have sr-only label", async () => {
-    render(ThemeToggle);
-
-    const label = page.getByText(/toggle theme/i);
-    await expect.element(label).toBeInTheDocument();
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
   });
 
-  it("should have outline variant", async () => {
+  it("starts on System with an accessible label", async () => {
     render(ThemeToggle);
 
-    const button = page.getByRole("button", { name: /toggle theme/i });
+    const button = toggleButton();
+    await expect.element(button).toHaveAttribute("aria-label", "Theme: System. Switch to Light");
+    await expect.element(button).toHaveAttribute("data-theme-preference", "system");
+  });
+
+  it("keeps the outline icon button styling", async () => {
+    render(ThemeToggle);
+
+    const button = toggleButton();
     await expect.element(button).toHaveClass(/outline/);
-  });
-
-  it("should have icon size", async () => {
-    render(ThemeToggle);
-
-    const button = page.getByRole("button", { name: /toggle theme/i });
     await expect.element(button).toHaveClass(/cursor-pointer/);
-  });
-
-  it("should be clickable", async () => {
-    render(ThemeToggle);
-
-    const button = page.getByRole("button", { name: /toggle theme/i });
     await expect.element(button).toBeEnabled();
   });
 
-  it("should call toggleMode when clicked", async () => {
-    const { toggleMode } = await import("mode-watcher");
-    const mockToggleMode = vi.mocked(toggleMode);
+  it("cycles through the three options: Light, Dark, System", async () => {
+    render(ThemeToggle);
+    const button = toggleButton();
+
+    await button.click();
+    await expect.element(button).toHaveAttribute("data-theme-preference", "light");
+    await expect.element(button).toHaveAttribute("aria-label", "Theme: Light. Switch to Dark");
+
+    await button.click();
+    await expect.element(button).toHaveAttribute("data-theme-preference", "dark");
+    await expect.element(button).toHaveAttribute("aria-label", "Theme: Dark. Switch to System");
+
+    await button.click();
+    await expect.element(button).toHaveAttribute("data-theme-preference", "system");
+    await expect.element(button).toHaveAttribute("aria-label", "Theme: System. Switch to Light");
+  });
+
+  it("persists each explicit choice", async () => {
+    render(ThemeToggle);
+    const button = toggleButton();
+
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+
+    await button.click();
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+
+    await button.click();
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+
+    await button.click();
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("system");
+  });
+
+  it("restores a stored choice once the theme state starts", async () => {
+    localStorage.setItem(THEME_STORAGE_KEY, "dark");
+    mockDarkSchemeQuery(false);
+    const stop = themeState.start();
 
     render(ThemeToggle);
 
-    const button = page.getByRole("button", { name: /toggle theme/i });
-    await button.click();
-
-    expect(mockToggleMode).toHaveBeenCalled();
+    await expect.element(toggleButton()).toHaveAttribute("data-theme-preference", "dark");
+    stop();
   });
 });
