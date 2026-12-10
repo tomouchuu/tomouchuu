@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { QueryClient, QueryClientProvider } from "@tanstack/svelte-query";
 	import Page from "../routes/+page.svelte";
-	import type { ListenBrainzTrack } from "$lib/queries/listenbrainz";
-	import type { PersonalData } from "$lib/queries/personal";
+	import type { ListenBrainzTrack } from "#lib/queries/listenbrainz.ts";
+	import type { PersonalData } from "#lib/queries/personal.ts";
 
 	const mockPersonalData: PersonalData = {
 		name: "Thomas Moore",
