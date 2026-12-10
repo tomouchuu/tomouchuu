@@ -5,5 +5,9 @@
   "tag": "トーマス＠宇宙",
   "description": "英国エセックス出身のUIエンジニアをしております。",
   "HomePage": "ホームページ",
-  "AboutPage": "概要"
+  "AboutPage": "概要",
+  "theme_light": "ライト",
+  "theme_dark": "ダーク",
+  "theme_system": "システム",
+  "theme_toggle_label": "テーマ：{current}。{next}に切り替え"
 }
