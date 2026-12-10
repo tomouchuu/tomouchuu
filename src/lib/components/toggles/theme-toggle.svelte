@@ -3,10 +3,10 @@
   import MoonIcon from "@lucide/svelte/icons/moon";
   import MonitorIcon from "@lucide/svelte/icons/monitor";
 
-  import { Button } from "$lib/components/ui/button/index.js";
-  import { m } from "$lib/paraglide/messages.js";
-  import { nextThemePreference, themeState } from "$lib/theme";
-  import type { ThemePreference } from "$lib/theme";
+  import { Button } from "#lib/components/ui/button/index.js";
+  import { m } from "#lib/paraglide/messages.js";
+  import { nextThemePreference, themeState } from "#lib/theme/index.ts";
+  import type { ThemePreference } from "#lib/theme/index.ts";
 
   const themeNames: Record<ThemePreference, () => string> = {
     light: () => m.theme_light(),

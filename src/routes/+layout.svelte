@@ -1,14 +1,14 @@
 <script lang="ts">
 	import '../app.css';
-  import thomasImage from '$lib/assets/images/thomas.jpg';
+  import thomasImage from '#lib/assets/images/thomas.jpg';
 
-  import { Separator } from "$lib/components/ui/separator/index.js";
-  import { ThemeWatcher } from "$lib/components/theme-watcher";
-  import { m } from '$lib/paraglide/messages.js';
+  import { Separator } from "#lib/components/ui/separator/index.js";
+  import { ThemeWatcher } from "#lib/components/theme-watcher/index.ts";
+  import { m } from '#lib/paraglide/messages.js';
 
   import { QueryClientProvider } from '@tanstack/svelte-query'
 
-  import { browser, dev } from '$app/environment';
+  import { browser, dev } from '$app/env';
   import { onNavigate } from '$app/navigation';
 
 	const { data, children } = $props()
@@ -19,6 +19,7 @@
   }
 
   onNavigate((navigation) => {
+    if (navigation.shallow && navigation.type === 'goto') return;
     if (!document.startViewTransition) return;
 
     return new Promise((resolve) => {

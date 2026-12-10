@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { fetchPersonalData, type WorkItem } from '$lib/queries/personal'
-  import { Skeleton } from '$lib/components/ui/skeleton/index.js';
+  import { fetchPersonalData, type WorkItem } from '#lib/queries/personal.ts'
+  import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 
   let status = $state<'pending' | 'success' | 'error'>('pending')
   let work = $state<WorkItem[]>([])

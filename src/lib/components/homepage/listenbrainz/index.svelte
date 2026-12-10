@@ -2,8 +2,8 @@
   import { createQuery } from '@tanstack/svelte-query'
   import HeadphonesIcon from '@lucide/svelte/icons/headphones';
 
-  import { Skeleton } from '$lib/components/ui/skeleton/index.js';
-  import { fetchListenBrainzData, type ListenBrainzTrack } from '$lib/queries/listenbrainz'
+  import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+  import { fetchListenBrainzData, type ListenBrainzTrack } from '#lib/queries/listenbrainz.ts'
 
   const listenbrainz = createQuery<
     ListenBrainzTrack | null,
