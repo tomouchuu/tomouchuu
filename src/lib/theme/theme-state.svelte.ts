@@ -1,6 +1,8 @@
 import {
   DARK_CLASS,
   DARK_SCHEME_QUERY,
+  THEME_COLORS,
+  THEME_COLOR_SELECTOR,
   THEME_STORAGE_KEY,
   parseThemePreference,
   resolveTheme
@@ -63,10 +65,17 @@ export class ThemeState {
   }
 }
 
-/** Applies a resolved theme the same way the inline script in `app.html` does. */
+/**
+ * Applies a resolved theme the same way the inline script in `app.html` does:
+ * the `dark` class, `color-scheme`, and every `theme-color` meta's content (so
+ * the toolbar follows the chosen theme, not just the OS scheme).
+ */
 export const applyTheme = (theme: Theme, root: HTMLElement = document.documentElement) => {
   root.classList.toggle(DARK_CLASS, theme === "dark");
   root.style.colorScheme = theme;
+  for (const meta of root.ownerDocument.querySelectorAll<HTMLMetaElement>(THEME_COLOR_SELECTOR)) {
+    meta.content = THEME_COLORS[theme];
+  }
 };
 
 /** Shared theme state for the app. */
