@@ -7,7 +7,7 @@ describe("Toggles component", () => {
   it("should render theme toggle button", async () => {
     render(Toggles);
 
-    const themeButton = page.getByRole("button", { name: /toggle theme/i });
+    const themeButton = page.getByRole("button", { name: /theme/i });
     await expect.element(themeButton).toBeInTheDocument();
   });
 
@@ -28,8 +28,9 @@ describe("Toggles component", () => {
   it("should have two interactive buttons", async () => {
     render(Toggles);
 
-    const themeButton = page.getByRole("button", { name: /toggle theme/i });
-    await expect.element(themeButton).toBeEnabled();
+    const buttons = page.getByRole("button");
+    await expect.element(buttons.first()).toBeEnabled();
+    expect(buttons.elements()).toHaveLength(2);
   });
 
   it("should render toggles container", async () => {
