@@ -11,6 +11,12 @@ export default defineConfig({
     compatibilityFlags: ["nodejs_compat"],
     // A plain string is a production-only custom domain: Previews don't use it.
     domains: ["tomo.uchuu.dev"],
+    // Applied on every `cf deploy`. When unset, both default to false because `domains` is set,
+    // which switched the dashboard toggles back off after each production deploy.
+    // Production stays on tomo.uchuu.dev only (no public *.workers.dev address).
+    workersDev: false,
+    // Per-version URLs: <version-prefix>-tomouchuu.<subdomain>.workers.dev (public unless protected by Cloudflare Access).
+    previewUrls: true,
     // Applies to production and Worker Previews alike.
     observability: { enabled: true },
   },
