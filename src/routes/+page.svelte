@@ -3,7 +3,7 @@
   import { Avatar, AvatarFallback, AvatarImage } from "#lib/components/ui/avatar/index.js";
   import { m } from '#lib/paraglide/messages.js';
 
-  import ListenBrainz from "#lib/components/homepage/listenbrainz/index.svelte";
+  import NowPlaying from "#lib/components/homepage/now-playing/index.svelte";
   import Socials from "#lib/components/socials/index.svelte";
   import Status from "#lib/components/homepage/status/index.svelte";
   import Toggles from '#lib/components/toggles/index.svelte';
@@ -56,7 +56,7 @@
   </div>
 
   <section class="w-full my-4">
-    <ListenBrainz />
+    <NowPlaying />
   </section>
 
   <section class="w-2/3 mt-2 mb-4">
