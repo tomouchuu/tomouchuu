@@ -9,5 +9,20 @@
   "theme_light": "ライト",
   "theme_dark": "ダーク",
   "theme_system": "システム",
-  "theme_toggle_label": "テーマ：{current}。{next}に切り替え"
+  "theme_toggle_label": "テーマ：{current}。{next}に切り替え",
+  "about_p1": "こんにちは、トーマスです。",
+  "about_p2": "UIエンジニアをしています。仕事ではEmberを少し、LitとReactを少し、あとはひたすらTypeScriptを書いています。それ以外では、今は何でもプロンプトで済ませているので、これが得意と言えるものはなくなりました。（このサイトは「昔」のものなので、SvelteKitとElysiaとCloudflareで作っています。）",
+  "about_p3": "僕のやり方は、AIに「どうやるか」ではなく「何がしたいか」を伝えて、タスクを渡して、ジョブも自分で作らせることです。それがEndfield、ボット兼ソフトウェアファクトリーです（このサイトも見守ってくれています）。ほかに、支出を確認できる家計ダッシュボードと、AIの使用量や上限を時系列で見られるai-dashboardもあります。T3 Codeで、Claude、OpenAI、Grok、DeepSeekを使っています。",
+  "about_p4_before": "技術面での刺激は、",
+  "about_p4_separator": "、",
+  "about_p4_and": "、",
+  "about_p4_after": "です。技術以外の刺激で言うと、僕の生きがいはさゆちゃです。あおこ、ありす、なちかにも集中させてもらっています。",
+  "about_x_link_title": "Xの{name}",
+  "about_p5": "日本のものが好きで、特に音楽（その中でもアイドル）と雰囲気が好きです。年に数回は日本に行っていますが、日本語の勉強はなかなか進みません。機械翻訳（自分でアプリも作りましたが、今はKagiを使っています）や、Duolingoのような「いまいち」なサイトに頼りがちなせいです。",
+  "about_p6_before": "ゲームは今はArknights: Endfieldです。昔はFinal Fantasy 14をたくさん遊んでいて、吟遊詩人や踊り子などのサポートジョブが中心で、複数の絶（アルティメット）も攻略しました。キャラクターは",
+  "about_p6_link": "こちら",
+  "about_p6_after": "で見られます。",
+  "about_p7_before": "ドラムもたまに叩きます。昔はバンドをやっていました。今はオフィスでフィンガードラムをしています（ごめんなさい、でも後悔はしていません）。新しいドラムセットも",
+  "about_p7_emphasis": "もうすぐ",
+  "about_p7_after": "来ます。"
 }
