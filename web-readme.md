@@ -14,8 +14,24 @@ bun install
 bun run dev
 ```
 
-The now-playing widget reads public ListenBrainz data
-(`/api/listenbrainz/latest`), so no API keys or `.dev.vars` are needed.
+The now-playing widget reads `/api/nowplaying`, which needs no API keys or
+`.dev.vars`:
+
+- **Cider first.** The Worker fetches Thomas's public Cider "link" share
+  (`CIDER_LINK_URL` in `src/routes/api/[...slugs]/cider.ts`) and maps it to the
+  track, artist(s), album, Apple Music links and 300×300 artwork from
+  `mzstatic.com`. The id at the end of that URL is what grants access, so it
+  lives in that one constant: rotate the link in Cider and update it there.
+  The browser never calls Cider directly.
+- **ListenBrainz fallback.** If Cider fails (network error, 3 s timeout,
+  non-OK status, unexpected JSON) or reports nothing playing (paused, stopped,
+  offline), the route falls back to public ListenBrainz data: playing now,
+  then the last listen (`/api/listenbrainz/latest` still serves that alone).
+- **Polling and caching.** Each Worker isolate requests Cider at most once
+  every 5 seconds (in-memory, failures included) and ListenBrainz at most once
+  every 30 seconds; `/api/nowplaying` responds with
+  `Cache-Control: public, max-age=5`. The widget polls every 10 seconds and
+  stops while the tab is hidden.
 
 ## Cloudflare Workers
 
@@ -38,10 +54,12 @@ The `workers.dev` route (`workersDev: false`) and Preview/Version URLs
 so they override the Preview URLs toggle in the Cloudflare dashboard: change
 them in `cloudflare.config.ts`, not in the dashboard.
 
-The Worker needs no secrets. If the ListenBrainz widget shows "Could not load
-ListenBrainz data", check the Worker logs for `[listenbrainz]` lines: they say
-whether ListenBrainz was unreachable, returned a non-OK HTTP status or sent a
-body the site couldn't parse. Responses are cached for 30 seconds.
+The Worker needs no secrets. If the now-playing widget only shows ListenBrainz
+data, check the Worker logs for `[cider]` lines (Cider unreachable, timed out,
+non-OK or unparseable). If it shows "Could not load ListenBrainz data", both
+sources failed: `[listenbrainz]` lines say whether ListenBrainz was
+unreachable, returned a non-OK HTTP status or sent a body the site couldn't
+parse.
 
 For automatic deployments, connect this GitHub repository in Cloudflare
 Workers Builds. Use `bun run build` as the build command, `bun run deploy` as
