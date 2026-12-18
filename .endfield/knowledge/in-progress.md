@@ -1,10 +1,6 @@
 # In progress / open (as of 2026-12-18, evening)
 
-PR #40 (html `lang` from the active locale, closes #39) merged by me on Main's relay of Thomas's bug-fix rule ("bug fixes merge on green"): rebase-merged as 3c824e9, 2 checks passed. Open issues: #14 (#39 closed by #40). Open PRs: none.
-
-## Running
-- Verification thread `mcp:58d7f578-10b6-42b4-b8dd-8e6e4eb6a652`: CI + production Workers Builds on main, live site serves the new build, Playwright: `document.documentElement.lang` is `en`/`ja` on `/about` and `/` with the `PARAGLIDE_LOCALE` cookie, no console errors (static curl still shows `lang="en"` on prerendered /about: documented limitation); removes worktree `tm-70b451d0-09ea5bf759dc2f68` + local branch `tm/set-html-lang-from-locale`; pulls main; check/test (expects 106 tests). Reports DEPLOY OK/FAILED. If fine: update notes only and don't report to Main (Main said only report if something goes wrong). If it failed: tell Main + Thomas, fix or revert.
-- When done: update notes: tests 106; `how-it-is-built` gotcha: `/about` is prerendered English HTML, `LocaleWatcher` (`src/lib/components/locale-watcher`) sets `document.documentElement.lang` client-side next to `ThemeWatcher`; real server-side lang would need per-locale prerendered pages (out of scope).
+Nothing running. Open PRs: none. Main code head = `3c824e9` (PR #40, merged by me 18 Dec 18:57 UTC on Main's relay of Thomas's bug-fix rule, rebase); notes commits `[skip ci]` on top. CI success, production Workers Builds success (build 9e208699), new build live, `/`, `/about`, `/api/personal` 200; Playwright: `lang` is `en`/`ja` on `/` and `/about` with the `PARAGLIDE_LOCALE` cookie, no console errors; static curl of the prerendered `/about` still shows `lang="en"` (documented limitation). #39 closed. Cleanup done: only the main worktree is left; local branch for #40 deleted (remote stays). Main checkout: check 0 errors + 2 known warnings, 106 tests in 19 files. Open issues: #14 only.
 
 ## Open / waiting
 - **#14 Move busy-calendar's busy/free page here, archive busy-calendar** [large, planning]: open questions: page path, whether Effect comes along, who links to the old URL. Mine when he plans it. Move busy-calendar's `ci.yml` job (`check-and-build`) to `blacksmith-2vcpu-ubuntu-2404` when it starts (see `overview`).
@@ -13,11 +9,12 @@ PR #40 (html `lang` from the active locale, closes #39) merged by me on Main's r
 - Preview URLs now work on PRs after #35's explicit `previewUrls: true`.
 
 ## Facts
-- Tests: 106 in 19 files (after #40); `bun run check` 0 errors + 2 known warnings. Old local branches (about 13 `tm/*`/`autonomous/*`) linger locally and on origin; harmless, delete on request.
-- About bio lives in Paraglide `messages/en.json`/`ja.json` (three paragraphs stored in pieces around links/italics: inspirations, FF14, drums); locale by `PARAGLIDE_LOCALE` cookie, not `/ja` or Accept-Language; `/about` is prerendered English HTML that switches language after hydration. `src/app.css` has `@source not "../.endfield"` and `"../*.md"` so notes commits no longer change the CSS hash (#37). `theme-color` meta follows the resolved theme (#34).
+- Tests: 106 in 19 files; `bun run check` 0 errors + 2 known warnings. Old local branches (about 13 `tm/*`/`autonomous/*`) linger locally and on origin; harmless, delete on request.
+- About bio lives in Paraglide `messages/en.json`/`ja.json` (three paragraphs stored in pieces around links/italics: inspirations, FF14, drums); locale by `PARAGLIDE_LOCALE` cookie, not `/ja` or Accept-Language; `/about` is prerendered English HTML that switches language after hydration. `LocaleWatcher` (`src/lib/components/locale-watcher`, in the root layout beside `ThemeWatcher`) sets `document.documentElement.lang` client-side (#40); a real server-side lang would need per-locale prerendered pages (out of scope). `src/app.css` has `@source not "../.endfield"` and `"../*.md"` so notes commits no longer change the CSS hash (#37). `theme-color` meta follows the resolved theme (#34).
 - PR #38 shipped without its `docs/screenshots/about-*.png` (Thomas asked); older screenshots on main (`theme-*`, `kit3-*`, `listenbrainz-*`) stay unless he asks. New rule (18 Dec): PR screenshots go in PR artifacts, not files (see `overview`); untested whether the Endfield App can write PR artifacts on this personal repo.
 
 ## Possible small follow-ups (only if Thomas wants; none filed)
+- On the home page with the `ja` cookie, the job title and "Currently in <location>" stay English (the title comes from `personal.ts` `work[0].title` and the "Currently in" string is hardcoded) while "Thomas"/"About" are translated: found in the #40 check, was already so before. A small, safe fix for a later nudge: file it as an issue first.
 - Toggle icon shows System until hydration for visitors with a saved Light/Dark.
 - Vite pin 8.3.1 (no recorded reason; 8.4.x exists): separate decision.
 - `.gitignore:7` still lists `.wrangler` (harmless).
