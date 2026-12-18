@@ -5,7 +5,18 @@
   import { m } from "#lib/paraglide/messages.js";
   import Timeline from "#lib/components/about/timeline/index.svelte";
   import Toggles from '#lib/components/toggles/index.svelte';
+
+  const inspirations = [
+    { name: "Theo", href: "https://x.com/theo" },
+    { name: "Kit Langton", href: "https://x.com/kitlangton" },
+    { name: "Poteto", href: "https://x.com/poteto" },
+    { name: "Thariq", href: "https://x.com/trq212" },
+  ] as const;
 </script>
+
+{#snippet xLink(person: (typeof inspirations)[number])}
+  <a class="underline" href={person.href} title={m.about_x_link_title({ name: person.name })}>{person.name}</a>
+{/snippet}
 
 <svelte:head>
   <title>{m.AboutPage()} | {m.thomas()}@{m.uchuu()}</title>
@@ -33,18 +44,18 @@
         <AvatarImage src={thomasImage} />
         <AvatarFallback>TM</AvatarFallback>
       </Avatar>
-      <p>So hello there, I'm Thomas.</p>
+      <p>{m.about_p1()}</p>
+      <p class="my-4">{m.about_p2()}</p>
+      <p class="my-4">{m.about_p3()}</p>
       <p class="my-4">
-        I'm a UI engineer with experience in React with frameworks like Next.js and Tanstack. With Ember experience for the day job. Though right now I'm playing around with Svelte, Solid, Cloudflare resources and I'm a big fan of TailwindCSS.
+        {m.about_p4_before()}{@render xLink(inspirations[0])}{m.about_p4_separator()}{@render xLink(inspirations[1])}{m.about_p4_separator()}{@render xLink(inspirations[2])}{m.about_p4_and()}{@render xLink(inspirations[3])}{m.about_p4_after()}
+      </p>
+      <p class="my-4">{m.about_p5()}</p>
+      <p class="my-4">
+        {m.about_p6_before()}<a class="underline" href="https://tomestone.gg/character/16899179/tomo-uchuu" title="Tomo's FF14 character">{m.about_p6_link()}</a>{m.about_p6_after()}
       </p>
       <p class="my-4">
-        Outside of coding, I'm a big fan of things japanese but mostly enjoy music (and mostly IDOL at that) and aesthetics. I try to get over there a few times a year at least, but my attempts to learn the language are slow going. Mainly because I rely on machine translations (I built my own app, though currently I use Kagi) and "bad" sites like duolingo.
-      </p>
-      <p class="my-4">
-        I played the critically acclaimed MMORPG Final Fantasy 14 to a mid-to-high level (in my opinion). I tend to play support jobs such as Bard or Dancer to help my team mates increase damage to clear fights (It also has a pretty good story too I guess). Main achievements there include clearing an ultimate on the same patch! You can find out more about my character <a class="underline" href="https://tomestone.gg/character/16899179/tomo-uchuu" title="Tomo's FF14 character">here</a>.
-      </p>
-      <p class="my-4">
-        I also play drums occasionally, used to be in a band but I still keep playing to keep skills up, because of that I do finger drum in the office (sorry not sorry).
+        {m.about_p7_before()}<em>{m.about_p7_emphasis()}</em>{m.about_p7_after()}
       </p>
     </section>
 
