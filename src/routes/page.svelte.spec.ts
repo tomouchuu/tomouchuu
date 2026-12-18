@@ -36,7 +36,7 @@ describe("/+page.svelte", () => {
     await expect.element(main).toBeInTheDocument();
   });
 
-  it("should render the ListenBrainz widget", async () => {
+  it("should render the now-playing widget", async () => {
     render(PageTestWrapper);
 
     await expect.element(page.getByText("Now playing:")).toBeInTheDocument();
