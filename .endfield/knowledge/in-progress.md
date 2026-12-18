@@ -1,22 +1,20 @@
 # In progress / open (as of 2026-12-18, night)
 
-PR #41 (Cider now-playing, ListenBrainz fallback) merged by me on Thomas's "Looks good! Merge it": rebase-merged as 4bf0615, 2 checks passed. Open issues: #14. Open PRs: none.
+Nothing running. Open PRs: none. Main code head = `4bf0615` (PR #41, Cider now-playing, merged by me on Thomas's "Looks good! Merge it", 18 Dec 21:57 UTC, rebase); notes commits `[skip ci]` on top. CI success, production Workers Builds success (build fef7ea7d), new build live (hashes match a scratch build), `/`, `/about`, `/api/personal` 200, `/api/listenbrainz/latest` still 200, `/api/nowplaying` 200 with `Cache-Control: public, max-age=5` (source was ListenBrainz because Cider wasn't playing), widget renders "Last played: ..." in light and dark with no console errors, polling about every 10-11 s. Cleanup done: only the main worktree is left; local branch `tm/cider-now-playing` deleted (remote stays). Main checkout: check 0 errors + 2 known warnings, 128 tests in 21 files. Open issues: #14 only.
 
-## Running
-- Verification thread `mcp:fa323347-31c0-49bd-99c7-791c26733956` for #41: CI + production Workers Builds on main; live `/`, `/about`, `/api/personal`, `/api/nowplaying` (source used, headers, shape; max two calls 6+ s apart; Cider URL never polled faster than 5 s), Playwright light/dark: widget renders, artwork img and link hosts, no console errors, `/api/nowplaying` requests no more than ~every 10 s over 35 s; old `/api/listenbrainz/latest` still answers; removes worktree `tm-5192f867-a099cc8f4c23a17d` (force-remove only the stale notes copy) + local branch `tm/cider-now-playing`; pulls main; check/test (expects 128 tests); reports file/constant names. Reports DEPLOY OK/FAILED. If fine: update notes only: `how-it-is-built` Layout/API (`/api/nowplaying` = Cider primary via `CIDER_LINK_URL` in `src/routes/api/[...slugs]/cider.ts`, ListenBrainz fallback, widget `components/homepage/now-playing`, query `queries/nowplaying.ts`, 128 tests in 21 files, ≤1 upstream Cider call per 5 s per instance, client poll 10 s paused when tab hidden), `overview` (pages line: now-playing from Cider with ListenBrainz fallback; history Dec 18 #41; artifacts rule confirmed working on this repo via `endfield-gh-token`). Thomas hasn't confirmed the PLAYING state live (Cider said paused when tested): mention it if relevant, he can confirm by playing something; paused shows ListenBrainz last listen.
-- If it failed: tell Main + Thomas, fix or revert.
+## Not yet verified
+- **The Cider PLAYING path live** (artwork from mzstatic.com, Apple Music links on title/artist/album): never exercised against the real service because Cider reported paused every time it was checked (the playing branch is covered by a fixture only). Thomas can confirm by playing something and looking at tomo.uchuu.dev; if the mapping is off, fix in `cider.ts` (`parseCider`). Ask once, lightly, if it comes up.
 
 ## Open / waiting
 - **#14 Move busy-calendar's busy/free page here, archive busy-calendar** [large, planning]: open questions: page path, whether Effect comes along, who links to the old URL. Mine when he plans it. Move busy-calendar's `ci.yml` job (`check-and-build`) to `blacksmith-2vcpu-ubuntu-2404` when it starts (see `overview`).
 - **Delete the obsolete `LASTFM_API_KEY` Worker secrets** in the Cloudflare dashboard (prod + Previews base-config): tidying only, Thomas's.
 - Japanese About text is my draft; Thomas said "looks fine". A native read by someone else is optional.
-- Preview URLs now work on PRs after #35's explicit `previewUrls: true`.
-- Cider share link: if Thomas rotates it in Cider, update `CIDER_LINK_URL` (one constant).
+- Cider share link: if Thomas rotates it in Cider, update `CIDER_LINK_URL` in `src/routes/api/[...slugs]/cider.ts` (one constant).
 
 ## Facts
-- Tests: 128 in 21 files after #41; `bun run check` 0 errors + 2 known warnings. Old local branches (about 13 `tm/*`/`autonomous/*`) linger locally and on origin; harmless, delete on request.
+- Tests: 128 in 21 files; `bun run check` 0 errors + 2 known warnings. Old local branches (about 13 `tm/*`/`autonomous/*`) linger locally and on origin; harmless, delete on request. A stale gitignored `.svelte-kit/.svelte-check` cache reappears after renames: delete it if `check` reports errors about removed components.
 - About bio lives in Paraglide `messages/en.json`/`ja.json` (three paragraphs stored in pieces around links/italics: inspirations, FF14, drums); locale by `PARAGLIDE_LOCALE` cookie, not `/ja` or Accept-Language; `/about` is prerendered English HTML that switches language after hydration. `LocaleWatcher` (`src/lib/components/locale-watcher`, in the root layout beside `ThemeWatcher`) sets `document.documentElement.lang` client-side (#40). `src/app.css` has `@source not "../.endfield"` and `"../*.md"` so notes commits no longer change the CSS hash (#37). `theme-color` meta follows the resolved theme (#34).
-- PR #38 shipped without its `docs/screenshots/about-*.png` (Thomas asked); older screenshots on main (`theme-*`, `kit3-*`, `listenbrainz-*`) stay unless he asks. PR screenshots go in PR artifacts (see `overview`).
+- PR #38 shipped without its `docs/screenshots/about-*.png` (Thomas asked); older screenshots on main (`theme-*`, `kit3-*`, `listenbrainz-*`) stay unless he asks. PR screenshots go in PR artifacts, uploaded via `endfield-gh-token` (see `overview`; worked for #41).
 
 ## Possible small follow-ups (only if Thomas wants; none filed)
 - Show "Paused: …" from Cider instead of falling back to ListenBrainz when paused (small change in `parseCider`).
