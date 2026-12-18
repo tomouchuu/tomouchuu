@@ -9,5 +9,20 @@
   "theme_light": "Light",
   "theme_dark": "Dark",
   "theme_system": "System",
-  "theme_toggle_label": "Theme: {current}. Switch to {next}"
+  "theme_toggle_label": "Theme: {current}. Switch to {next}",
+  "about_p1": "So hello there, I'm Thomas.",
+  "about_p2": "I'm a UI engineer. At the day job it's a bit of Ember, a bit of Lit and React and a whole load of TypeScript, but outside of that I wouldn't say I'm much of anything any more, because I'm just prompting for everything. (This site's from the before times though: SvelteKit, Elysia and Cloudflare.)",
+  "about_p3": "How I work is I tell the AI what I want, not how, give it tasks and let it create its own jobs. That's Endfield, my bot + software factory (it even keeps an eye on this site). Alongside it I've got a finance dashboard to see how much I spend, and ai-dashboard to see my usage over time and how close I am to the limits. I'm using T3 Code with Claude, OpenAI, Grok and DeepSeek.",
+  "about_p4_before": "For tech inspiration I keep coming back to ",
+  "about_p4_separator": ", ",
+  "about_p4_and": " and ",
+  "about_p4_after": ". Outside of tech inspirations, my main reason for living is Sayucha. Though Aoko, Arisu and Nachika keep me focused too.",
+  "about_x_link_title": "{name} on X",
+  "about_p5": "I'm a big fan of things japanese but mostly enjoy music (and mostly IDOL at that) and aesthetics. I get over there a few times a year, but my attempts to learn the language are slow going. Mainly because I rely on machine translations (I built my own app, though currently I use Kagi) and \"bad\" sites like duolingo.",
+  "about_p6_before": "Gaming-wise it's Arknights: Endfield right now. I used to play a lot of Final Fantasy 14, mostly support jobs like Bard or Dancer, with multiple ultimate clears to show for it. You can still find my character ",
+  "about_p6_link": "here",
+  "about_p6_after": ".",
+  "about_p7_before": "I also play drums occasionally and used to be in a band. These days it's mostly finger drumming in the office (sorry not sorry), though a new drum kit is coming ",
+  "about_p7_emphasis": "soon",
+  "about_p7_after": "."
 }
