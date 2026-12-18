@@ -178,6 +178,15 @@ export const clearListenBrainzCache = () => {
   cached = null;
 };
 
+/** `fetchLatestListen`, served from the per-isolate cache for `CACHE_TTL_MS`. */
+export async function getLatestListen(): Promise<ListenBrainzTrack> {
+  const now = Date.now();
+  if (!cached || cached.expiresAt <= now) {
+    cached = { value: await fetchLatestListen(), expiresAt: now + CACHE_TTL_MS };
+  }
+  return cached.value;
+}
+
 export const listenbrainz = new Elysia({
   aot: false,
   normalize: "typebox",
@@ -185,11 +194,7 @@ export const listenbrainz = new Elysia({
 })
   .error({ ListenBrainzError })
   .get("/latest", async ({ set }): Promise<ListenBrainzTrack> => {
-    const now = Date.now();
-    if (!cached || cached.expiresAt <= now) {
-      cached = { value: await fetchLatestListen(), expiresAt: now + CACHE_TTL_MS };
-    }
-
+    const value = await getLatestListen();
     set.headers["cache-control"] = CACHE_CONTROL;
-    return cached.value;
+    return value;
   });
