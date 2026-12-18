@@ -2,10 +2,12 @@
 
 ### aka. Tom, Tomo, Tomouchuu
 
-Hey there, I'm a frontend web developer based in Essex / London where I'm currently working within **Web Security**.
+Hey there, I'm a UI engineer based in Essex / London where I'm currently working within **Web Security**.
 
-Right now I'm in EmberJS for my employer, but I have experience working in React (Next or Tanstack), a little Solid and currently messing most around in Svelte.
+Day to day that's a bit of Ember, a bit of Lit and React, and a whole load of TypeScript. Though honestly I'd struggle to call myself a framework person any more, since these days I'm just prompting Claude for pretty much everything.
 
-Outside of work, you can find me visiting Japan 4 times a year, drumming away, catching up on social media and previously playing Final Fantasy 14 to a decently high level. The game has an unlimited free trial up to level 60 that includes the award winning expansion Stormblood.
+Outside of work I'm building **Endfield** (a bot + software factory I hand jobs to), a finance dashboard so I can see how much I'm spending, and **ai-dashboard** to watch my AI usage and limits over time. My approach is to tell the models what I want, not how, and let them get on with it. T3 Code with Claude, OpenAI, Grok and DeepSeek, mostly.
 
-Feel free to reach out to me on my socials!
+Outside of tech: Japan a few times a year, finger drumming (new drum kit _soon_) and Arknights: Endfield.
+
+Feel free to reach out on my socials!
