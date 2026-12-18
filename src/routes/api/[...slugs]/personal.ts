@@ -79,7 +79,7 @@ export const personal = new Elysia({
       {
         company: "Web Security",
         date: "March 2022 - Current",
-        description: "Using EmberJS, building out tools to help analysts triage and investigate threats against their organisation.",
+        description: "Using EmberJS (plus a bit of Lit and React), building out tools to help analysts triage and investigate threats against their organisation.",
         title: "UI Engineer",
         url: "",
       },
@@ -95,7 +95,7 @@ export const personal = new Elysia({
         company: "reed.co.uk",
         date: "September 2016 - November 2020",
         description:
-          "Originally a junior full-stack developer but have since transitioned into a frontend only role. At work we use Razor & Knockout for legacy code but we are moving to react for new projects.",
+          "Originally a junior full-stack developer, then transitioned into a frontend only role. We used Razor & Knockout for legacy code and were moving to React for new projects.",
         title: "Software Development Engineer",
         url: "https://www.reed.co.uk",
       },
