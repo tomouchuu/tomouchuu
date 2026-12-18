@@ -45,7 +45,7 @@
     <div class="flex flex-col flex-1 pb-10">
       {@render children?.()}
     </div>
-    <footer class="mt-auto text-center text-xs min-w-36 max-w-screen-md mx-auto pb-4">
+    <footer class="mt-auto text-right text-xs tracking-wider text-muted-foreground pb-6">
       <Separator />
       <p class="mt-4">
         {m.thomas()}@<a href="https://uchuu.dev" class="hover:underline">{m.uchuu()}</a>

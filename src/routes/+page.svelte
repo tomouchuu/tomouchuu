@@ -27,39 +27,36 @@
   <title>{m.thomas()}@{m.uchuu()}</title>
 </svelte:head>
 
-<div class="container max-w-5xl mx-auto p-5 pb-0 flex flex-col gap-4">
-  <div class="flex items-center justify-between">
-    <div class="flex-1"></div>
-    <Toggles />
-  </div>
-</div>
+<header class="masthead">
+  <Toggles />
+</header>
 
-<main class="container max-w-3xl mx-auto px-5 md:px-0 min-h-full flex flex-1 flex-col justify-center items-center text-center">
-  <section class="relative">
-    <Avatar class="size-64 mb-2" style="view-transition-name: thomas-image">
-      <AvatarImage src={thomasImage} />
-      <AvatarFallback>TM</AvatarFallback>
-    </Avatar>
-    {#if personal.data?.status}
-      <Status class="absolute top-5 right-1/9" status={personal.data.status} />
-    {/if}
-  </section>
+<main class="cover">
+  <div class="feature">
+    <section class="portrait">
+      <Avatar class="size-full rounded-none" style="view-transition-name: thomas-image">
+        <AvatarImage src={thomasImage} />
+        <AvatarFallback>TM</AvatarFallback>
+      </Avatar>
+      {#if personal.data?.status}
+        <Status class="absolute top-3 right-3 size-6 rounded-full ring-4 ring-background" status={personal.data.status} />
+      {/if}
+    </section>
 
-  <h1 class="text-4xl font-bold mb-2">{m.thomas()}</h1>
-  <p class="text-lg">{personal.data?.work[0].title}</p>
-  <p class="text-lg">{personal.data?.location}</p>
-
-  <div class="mt-4 flex h-5 justify-center items-center space-x-4 text-sm">
-    <a href="/about" class="hover:underline">
-      {m.AboutPage()}
-    </a>
+    <div>
+      <h1>{m.thomas()}</h1>
+      <p class="text-xl font-medium">{personal.data?.work[0].title}</p>
+      <p class="text-muted-foreground">{personal.data?.location}</p>
+      <a href="/about" class="byline">{m.AboutPage()}</a>
+    </div>
   </div>
 
-  <section class="w-full my-4">
-    <NowPlaying />
-  </section>
-
-  <section class="w-2/3 mt-2 mb-4">
-    <Socials socials={personal.data?.contact} />
-  </section>
+  <div class="colophon">
+    <section class="min-w-0">
+      <NowPlaying />
+    </section>
+    <section>
+      <Socials socials={personal.data?.contact} />
+    </section>
+  </div>
 </main>
