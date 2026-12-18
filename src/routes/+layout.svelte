@@ -3,6 +3,7 @@
   import thomasImage from '#lib/assets/images/thomas.jpg';
 
   import { Separator } from "#lib/components/ui/separator/index.js";
+  import { LocaleWatcher } from "#lib/components/locale-watcher/index.ts";
   import { ThemeWatcher } from "#lib/components/theme-watcher/index.ts";
   import { m } from '#lib/paraglide/messages.js';
 
@@ -36,6 +37,7 @@
   <meta data-testid="meta-description" name="description" content={m.description()} />
 </svelte:head>
 
+<LocaleWatcher />
 <ThemeWatcher />
 
 <QueryClientProvider client={data.queryClient}>
