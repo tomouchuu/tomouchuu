@@ -40,7 +40,7 @@
   {/if}
 {/snippet}
 
-<div class="flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-4 my-2 text-lg w-full">
+<div class="flex items-center gap-4 text-sm">
   {#if nowPlaying.status === 'success' && nowPlaying.data?.artworkUrl && nowPlaying.data.artworkUrl !== failedArtworkUrl}
     {@const artworkUrl = nowPlaying.data.artworkUrl}
     <img
@@ -51,7 +51,7 @@
       loading="lazy"
       decoding="async"
       referrerpolicy="no-referrer"
-      class="size-12 flex-none rounded-md bg-muted object-cover"
+      class="size-12 flex-none bg-muted object-cover"
       onerror={() => (failedArtworkUrl = artworkUrl)}
     />
   {:else}
@@ -65,8 +65,8 @@
     <p>Nothing played recently</p>
   {:else}
     {@const current = nowPlaying.data}
-    <p class="text-center sm:text-left min-w-0 break-words">
-      <span class="text-muted-foreground">{current.nowPlaying ? 'Now playing' : 'Last played'}:</span>
+    <p class="min-w-0 break-words">
+      <span class="block mb-1 text-primary text-xs font-semibold tracking-widest">{current.nowPlaying ? 'Now playing' : 'Last played'}:</span>
       {@render part(current.track, 'font-medium')}
       by
       {#each current.artists as artist, index (index)}{#if index > 0},&#32;{/if}{@render part(artist)}{/each}
