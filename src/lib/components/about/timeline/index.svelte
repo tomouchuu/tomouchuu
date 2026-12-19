@@ -4,10 +4,21 @@
   import { Skeleton } from '#lib/components/ui/skeleton/index.js';
   import Sparkle from '#lib/components/sparkle/index.svelte';
 
-  let status = $state<'pending' | 'success' | 'error'>('pending')
-  let work = $state<WorkItem[]>([])
+  type Props = {
+    /** Work history preloaded by the route; when absent it is fetched on mount. */
+    initialWork?: WorkItem[] | null
+  }
+
+  const { initialWork = null }: Props = $props()
+
+  // Preloaded data is only a starting value; later fetches own the state.
+  // svelte-ignore state_referenced_locally
+  let status = $state<'pending' | 'success' | 'error'>(initialWork ? 'success' : 'pending')
+  // svelte-ignore state_referenced_locally
+  let work = $state<WorkItem[]>(initialWork ?? [])
 
   onMount(async () => {
+    if (status === 'success') return
     try {
       const data = await fetchPersonalData()
       work = data?.work ?? []
