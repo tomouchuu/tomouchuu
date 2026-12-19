@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 200" fill="none" stroke="#18ad9a">
+  <defs>
+    <g id="plate" stroke-linejoin="round">
+      <path d="M26 52 110 10 194 52 110 94Z M26 52v7l84 42 84-42v-7m-84 42v7"/>
+      <path opacity=".6" d="m40 52 70-35 70 35-70 35Z M54 45l70 35m-56-42 70 35M82 31l70 35M96 24l70 35M54 59l70-35M68 66l70-35M82 73l70-35M96 80l70-35"/>
+    </g>
+  </defs>
+  <path stroke-dasharray="3 4" d="M26 34v134M194 34v134M110 0v200M4 136l210-105M4 31l210 105" opacity=".65"/>
+  <use href="#plate" y="86" opacity=".45"/>
+  <use href="#plate" y="43" opacity=".7"/>
+  <use href="#plate"/>
+  <path fill="#18ad9a" d="m82 52 28-14 28 14-28 14Z"/>
+</svg>
