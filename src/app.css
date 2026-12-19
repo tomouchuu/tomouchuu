@@ -7,80 +7,139 @@
 
 @import "tw-animate-css";
 
+@import "@fontsource/m-plus-rounded-1c/latin-400.css";
+@import "@fontsource/m-plus-rounded-1c/latin-500.css";
+@import "@fontsource/m-plus-rounded-1c/latin-800.css";
+
 @custom-variant dark (&:is(.dark *));
 
+/* PASTEL IDOL STAGE palette.
+   Light is a daytime show: sky blue, lilac and pink washes with deep indigo
+   ink. Dark is the night concert: deep indigo hall, the same three pastels as
+   stage light. Text/background pairs are AA in both (numbers in the PR). */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.005 285.823);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.141 0.005 285.823);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.21 0.006 285.885);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.705 0.015 286.067);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.141 0.005 285.823);
-  --sidebar-primary: oklch(0.21 0.006 285.885);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.967 0.001 286.375);
-  --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
-  --sidebar-border: oklch(0.92 0.004 286.32);
-  --sidebar-ring: oklch(0.705 0.015 286.067);
+  --radius: 1rem;
+  --background: #f3efff;
+  --foreground: #2a2250;
+  --card: #ffffff;
+  --card-foreground: #2a2250;
+  --popover: #ffffff;
+  --popover-foreground: #2a2250;
+  --primary: #5a3ac2;
+  --primary-foreground: #ffffff;
+  --secondary: #ece5ff;
+  --secondary-foreground: #2a2250;
+  --muted: #ece5ff;
+  --muted-foreground: #4d4476;
+  --accent: #e6dcff;
+  --accent-foreground: #2a2250;
+  --destructive: #c4203f;
+  --border: #d9cdf7;
+  --input: #d9cdf7;
+  --ring: #5a3ac2;
+  --chart-1: #ff8fc7;
+  --chart-2: #7cc4ff;
+  --chart-3: #b89cff;
+  --chart-4: #ffd98a;
+  --chart-5: #8fe3d0;
+  --sidebar: #f3efff;
+  --sidebar-foreground: #2a2250;
+  --sidebar-primary: #5a3ac2;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6dcff;
+  --sidebar-accent-foreground: #2a2250;
+  --sidebar-border: #d9cdf7;
+  --sidebar-ring: #5a3ac2;
 
   --social-white: 0 0% 100%;
+
+  /* Stage tokens */
+  --idol-pink: #ff8fc7;
+  --idol-blue: #7cc4ff;
+  --idol-lilac: #b89cff;
+  --idol-link: #8f1a5d;
+  --idol-title-from: #5a33c2;
+  --idol-title-via: #a81f6b;
+  --idol-title-to: #1d5fae;
+  --stage-top: #dff0ff;
+  --stage-mid: #ebe5ff;
+  --stage-bottom: #ffe3f1;
+  --glass: rgb(255 255 255 / 0.68);
+  --glass-strong: rgb(255 255 255 / 0.86);
+  --glass-border: rgb(255 255 255 / 0.9);
+  --glass-shadow: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 18px 40px -18px rgb(122 92 214 / 0.45),
+    0 4px 14px -6px rgb(255 143 199 / 0.35);
+  --sparkle: #ffffff;
+  --sparkle-glow: rgb(255 143 199 / 0.9);
+  --ring-inner: #ffffff;
 }
 
 .dark {
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.21 0.006 285.885);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.92 0.004 286.32);
-  --primary-foreground: oklch(0.21 0.006 285.885);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.552 0.016 285.938);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.21 0.006 285.885);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.274 0.006 286.033);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.552 0.016 285.938);
+  --background: #120e2b;
+  --foreground: #f5f1ff;
+  --card: #1c1540;
+  --card-foreground: #f5f1ff;
+  --popover: #1c1540;
+  --popover-foreground: #f5f1ff;
+  --primary: #cebdff;
+  --primary-foreground: #17112f;
+  --secondary: #2a2058;
+  --secondary-foreground: #f5f1ff;
+  --muted: #2a2058;
+  --muted-foreground: #cdc5ee;
+  --accent: #33276a;
+  --accent-foreground: #f5f1ff;
+  --destructive: #ff8fa3;
+  --border: rgb(255 255 255 / 0.16);
+  --input: rgb(255 255 255 / 0.2);
+  --ring: #cebdff;
+  --chart-1: #ffa9d6;
+  --chart-2: #a6d8ff;
+  --chart-3: #cebdff;
+  --chart-4: #ffe2a3;
+  --chart-5: #a5ecdc;
+  --sidebar: #1c1540;
+  --sidebar-foreground: #f5f1ff;
+  --sidebar-primary: #cebdff;
+  --sidebar-primary-foreground: #17112f;
+  --sidebar-accent: #33276a;
+  --sidebar-accent-foreground: #f5f1ff;
+  --sidebar-border: rgb(255 255 255 / 0.16);
+  --sidebar-ring: #cebdff;
+
+  --idol-pink: #ffa9d6;
+  --idol-blue: #a6d8ff;
+  --idol-lilac: #cebdff;
+  --idol-link: #ffa9d6;
+  --idol-title-from: #a6d8ff;
+  --idol-title-via: #cebdff;
+  --idol-title-to: #ffa9d6;
+  --stage-top: #120e2b;
+  --stage-mid: #1a1340;
+  --stage-bottom: #27143f;
+  --glass: rgb(28 21 64 / 0.62);
+  --glass-strong: rgb(28 21 64 / 0.82);
+  --glass-border: rgb(255 255 255 / 0.16);
+  --glass-shadow: 0 1px 0 rgb(255 255 255 / 0.1) inset, 0 20px 44px -20px rgb(0 0 0 / 0.7),
+    0 0 36px -14px rgb(184 156 255 / 0.55);
+  --sparkle: #fff6c9;
+  --sparkle-glow: rgb(255 169 214 / 0.9);
+  --ring-inner: #1c1540;
 }
 
 @theme inline {
+  /* Rounded Latin is self-hosted (M PLUS Rounded 1c, Latin subset only).
+     Japanese falls through to the platform's rounded/gothic faces. */
+  --font-sans:
+    "M PLUS Rounded 1c", ui-rounded, "Hiragino Maru Gothic ProN", "Hiragino Sans", "BIZ UDPGothic",
+    "Yu Gothic UI", "Yu Gothic", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP", system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 16px);
+  --color-idol-pink: var(--idol-pink);
+  --color-idol-blue: var(--idol-blue);
+  --color-idol-lilac: var(--idol-lilac);
+  --color-idol-link: var(--idol-link);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -123,25 +182,89 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply text-foreground;
-    background-color: var(--color-background);
+    @apply text-foreground font-sans antialiased;
+    background-color: var(--background);
     background-image: linear-gradient(
-      180deg,
-      hsl(210 90% 98%) 0%,
-      hsl(208 90% 95%) 40%,
-      var(--color-background) 100%
+      165deg,
+      var(--stage-top) 0%,
+      var(--stage-mid) 48%,
+      var(--stage-bottom) 100%
     );
     background-repeat: no-repeat;
     background-attachment: fixed;
+    font-feature-settings: "palt" 0;
   }
-  .dark body {
-    background-color: var(--color-background);
+  /* Japanese reads better with a little more air between lines. */
+  :lang(ja) body {
+    line-height: 1.85;
+    line-break: strict;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background-color: var(--idol-pink);
+    color: #2a2250;
+  }
+}
+
+@layer components {
+  /* Frosted card: the surface every block of text sits on. */
+  .glass-card {
+    background-color: var(--glass);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+  }
+  .glass-pill {
+    background-color: var(--glass-strong);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    backdrop-filter: blur(14px) saturate(1.4);
+  }
+  /* Body-copy links: AA link colour, pink ribbon underline. */
+  .idol-link {
+    color: var(--idol-link);
+    font-weight: 500;
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in srgb, var(--idol-pink) 80%, transparent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.2s;
+  }
+  .idol-link:hover {
+    text-decoration-color: currentColor;
+  }
+  /* Pastel ribbon rule: blue to lilac to pink. */
+  .idol-ribbon {
+    background-image: linear-gradient(90deg, var(--idol-blue), var(--idol-lilac), var(--idol-pink));
+  }
+  .idol-title {
     background-image: linear-gradient(
-      180deg,
-      hsl(215 40% 12%) 0%,
-      hsl(235 20% 6%) 100%
+      100deg,
+      var(--idol-title-from),
+      var(--idol-title-via) 55%,
+      var(--idol-title-to)
     );
-    background-repeat: no-repeat;
-    background-attachment: fixed;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  @media (forced-colors: active) {
+    .idol-title {
+      background-image: none;
+      color: CanvasText;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

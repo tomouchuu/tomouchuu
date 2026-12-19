@@ -22,8 +22,8 @@ export const DARK_CLASS = "dark";
  * static meta tags and the inline script in `src/app.html` use the same values.
  */
 export const THEME_COLORS: Readonly<Record<Theme, string>> = {
-  light: "hsl(210 90% 98%)",
-  dark: "hsl(215 40% 12%)"
+  light: "#dff0ff",
+  dark: "#120e2b"
 };
 
 /** Selects the `theme-color` meta tags declared in `src/app.html`. */
