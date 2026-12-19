@@ -42,7 +42,7 @@
 {/snippet}
 
 <!-- A little music-player card: artwork first, then what is on. -->
-<div class="player glass-card relative flex flex-col sm:flex-row justify-center items-center gap-4 sm:gap-5 rounded-3xl p-5 sm:p-4 sm:pr-6 text-lg w-full">
+<div class="player glass-card relative flex flex-row justify-center items-center gap-4 sm:gap-5 rounded-3xl p-4 pr-5 sm:pr-6 text-lg w-full">
   <Sparkle class="absolute -top-2.5 -right-1.5 size-6 text-idol-pink drop-shadow-sm" />
   <Sparkle class="absolute -bottom-1.5 -left-1.5 size-4 text-idol-blue drop-shadow-sm" />
 
@@ -58,11 +58,11 @@
         loading="lazy"
         decoding="async"
         referrerpolicy="no-referrer"
-        class="relative size-36 sm:size-28 flex-none rounded-2xl bg-muted object-cover ring-4 ring-(--ring-inner) shadow-lg"
+        class="relative size-20 sm:size-28 sm:short:size-20 flex-none rounded-2xl bg-muted object-cover ring-4 ring-(--ring-inner) shadow-lg"
         onerror={() => (failedArtworkUrl = artworkUrl)}
       />
     {:else}
-      <div class="idol-ribbon relative grid size-36 sm:size-28 place-items-center rounded-2xl ring-4 ring-(--ring-inner) shadow-lg">
+      <div class="idol-ribbon relative grid size-20 sm:size-28 sm:short:size-20 place-items-center rounded-2xl ring-4 ring-(--ring-inner) shadow-lg">
         <HeadphonesIcon class="flex-none size-10 text-[#2a2250]" aria-hidden="true" />
       </div>
     {/if}
@@ -70,25 +70,25 @@
 
   <div class="min-w-0 w-full sm:flex-1">
     {#if nowPlaying.status === 'pending'}
-      <div class="flex flex-col items-center sm:items-start gap-2">
+      <div class="flex flex-col items-start gap-2">
         <Skeleton class="h-5 w-24 rounded-full" />
         <Skeleton class="h-8 w-full rounded-lg" />
         <Skeleton class="h-4 w-2/3 rounded-full" />
       </div>
     {:else if nowPlaying.status === 'error'}
-      <p class="text-center sm:text-left">Could not load ListenBrainz data</p>
+      <p class="text-left">Could not load ListenBrainz data</p>
     {:else if !nowPlaying.data}
-      <p class="text-center sm:text-left">Nothing played recently</p>
+      <p class="text-left">Nothing played recently</p>
     {:else}
       {@const current = nowPlaying.data}
-      <p class="text-center sm:text-left min-w-0 break-words text-base leading-snug text-muted-foreground">
+      <p class="text-left min-w-0 break-words text-base leading-snug text-muted-foreground">
         <span class="label mb-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium tracking-wide">
           {#if current.nowPlaying}
             <span class="equaliser" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           {/if}
           <span>{current.nowPlaying ? 'Now playing' : 'Last played'}:</span>
         </span>
-        <span class="block text-xl sm:text-2xl leading-tight font-extrabold text-foreground">
+        <span class="block text-lg sm:text-2xl leading-tight font-extrabold text-foreground">
           {@render part(current.track, 'font-extrabold')}
         </span>
         <span class="mt-1.5 block">
