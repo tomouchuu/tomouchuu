@@ -10,23 +10,23 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.005 285.823);
-  --card: oklch(1 0 0);
+  --radius: 0.125rem;
+  --background: #edf3f6;
+  --foreground: #122636;
+  --card: #ffffff;
   --card-foreground: oklch(0.141 0.005 285.823);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.21 0.006 285.885);
+  --primary: #00695f;
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
+  --muted: #f1f6f8;
+  --muted-foreground: #475f70;
   --accent: oklch(0.967 0.001 286.375);
   --accent-foreground: oklch(0.21 0.006 285.885);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0.004 286.32);
+  --border: #c5d4dc;
   --input: oklch(0.92 0.004 286.32);
   --ring: oklch(0.705 0.015 286.067);
   --chart-1: oklch(0.646 0.222 41.116);
@@ -42,27 +42,25 @@
   --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
   --sidebar-border: oklch(0.92 0.004 286.32);
   --sidebar-ring: oklch(0.705 0.015 286.067);
-
-  --social-white: 0 0% 100%;
 }
 
 .dark {
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.21 0.006 285.885);
+  --background: #0b111a;
+  --foreground: #edf6ff;
+  --card: #111c29;
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.21 0.006 285.885);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.92 0.004 286.32);
+  --primary: #62ebd3;
   --primary-foreground: oklch(0.21 0.006 285.885);
   --secondary: oklch(0.274 0.006 286.033);
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
+  --muted: #162433;
+  --muted-foreground: #a4b9cd;
   --accent: oklch(0.274 0.006 286.033);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
+  --border: #304254;
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.552 0.016 285.938);
   --chart-1: oklch(0.488 0.243 264.376);
@@ -124,24 +122,120 @@
   }
   body {
     @apply text-foreground;
-    background-color: var(--color-background);
-    background-image: linear-gradient(
-      180deg,
-      hsl(210 90% 98%) 0%,
-      hsl(208 90% 95%) 40%,
-      var(--color-background) 100%
-    );
-    background-repeat: no-repeat;
-    background-attachment: fixed;
+    font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono",
+      "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans CJK JP", monospace;
+    font-variant-numeric: tabular-nums;
+    background: radial-gradient(var(--border) .8px, transparent 1px) center / 18px 18px var(--background);
   }
-  .dark body {
-    background-color: var(--color-background);
-    background-image: linear-gradient(
-      180deg,
-      hsl(215 40% 12%) 0%,
-      hsl(235 20% 6%) 100%
-    );
-    background-repeat: no-repeat;
-    background-attachment: fixed;
+}
+
+.console {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 16px 48px #04142612, 5px 5px var(--border);
+}
+
+.rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.presence {
+  display: flex;
+  position: relative;
+  margin-inline: 4px;
+}
+
+.presence span {
+  top: 0;
+  width: 10px;
+  height: 10px;
+  border-width: 0;
+}
+
+.presence span[title="offline"] {
+  border-width: 2px;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 4vw, 36px);
+  padding: 40px clamp(16px, 4vw, 36px);
+}
+
+@media (min-width: 760px) {
+  .profile {
+    background: url("/layers.svg") right 24px center / 210px auto no-repeat;
+  }
+}
+
+.profile h1::after {
+  content: "";
+  display: inline-block;
+  width: .43em;
+  height: .15em;
+  margin-left: .12em;
+  background: var(--primary);
+}
+
+.ports {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.socials {
+  display: grid;
+  place-items: center;
+  flex: 1 0 16%;
+  min-height: 52px;
+  color: var(--muted-foreground);
+  outline: 1px solid var(--border);
+}
+
+@media (min-width: 600px) {
+  .socials { flex-basis: 0; }
+}
+
+.socials:hover {
+  background: var(--primary);
+  color: var(--card);
+}
+
+.bio, .history p {
+  font-family: system-ui, "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", sans-serif;
+  line-height: 1.75;
+}
+
+.bio a, .history a, footer a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.history h2::before {
+  content: "";
+  display: inline-block;
+  width: 28px;
+  height: 14px;
+  margin-right: 12px;
+  background: repeating-linear-gradient(-60deg, var(--primary) 0 3px, transparent 3px 6px);
+}
+
+:is(a, button, [role="menuitem"]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::view-transition-group(*),
+  ::view-transition-old(*), ::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
   }
 }

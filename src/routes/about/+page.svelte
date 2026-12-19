@@ -22,8 +22,8 @@
   <title>{m.AboutPage()} | {m.thomas()}@{m.uchuu()}</title>
 </svelte:head>
 
-<main class="container max-w-5xl mx-auto p-5 pb-0 flex flex-col gap-4">
-  <div class="flex items-center justify-between">
+<main class="console mx-auto my-6 w-[calc(100%-2rem)] max-w-6xl sm:my-12">
+  <div class="rail">
     <Breadcrumb.Root>
       <Breadcrumb.List>
         <Breadcrumb.Item>
@@ -38,9 +38,9 @@
     <Toggles />
   </div>
 
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-    <section class="relative">
-      <Avatar class="hidden sm:block w-40 h-40 sm:float-right sm:ml-4 mb-4 lg:w-48 lg:h-48" style="view-transition-name: thomas-image">
+  <div class="grid lg:grid-cols-2">
+    <section class="bio p-5 sm:p-9">
+      <Avatar class="float-right mb-3 ml-5 size-24 rounded-none sm:size-36" style="view-transition-name: thomas-image">
         <AvatarImage src={thomasImage} />
         <AvatarFallback>TM</AvatarFallback>
       </Avatar>
@@ -59,7 +59,7 @@
       </p>
     </section>
 
-    <section>
+    <section class="history border-t lg:border-t-0 lg:border-l">
       <Timeline />
     </section>
   </div>

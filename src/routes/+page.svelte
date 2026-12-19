@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ArrowUpRight from "@lucide/svelte/icons/arrow-up-right";
+  import MapPin from "@lucide/svelte/icons/map-pin";
   import thomasImage from "#lib/assets/images/thomas.jpg";
   import { Avatar, AvatarFallback, AvatarImage } from "#lib/components/ui/avatar/index.js";
   import { m } from '#lib/paraglide/messages.js';
@@ -27,39 +29,40 @@
   <title>{m.thomas()}@{m.uchuu()}</title>
 </svelte:head>
 
-<div class="container max-w-5xl mx-auto p-5 pb-0 flex flex-col gap-4">
-  <div class="flex items-center justify-between">
-    <div class="flex-1"></div>
-    <Toggles />
+<main class="m-auto w-full max-w-3xl px-4 py-8">
+  <div class="console">
+    <div class="rail">
+      <div class="flex items-center gap-3 text-sm">
+        {#if personal.data?.status}
+          <Status class="presence" status={personal.data.status} />
+        {/if}
+        {#if personal.data?.location}
+          <p class="flex items-center gap-2"><MapPin size={15} />{personal.data.location}</p>
+        {/if}
+      </div>
+      <Toggles />
+    </div>
+
+    <section class="profile">
+      <Avatar class="size-24 rounded-none sm:size-40" style="view-transition-name: thomas-image">
+        <AvatarImage src={thomasImage} alt={m.thomas()} />
+        <AvatarFallback>TM</AvatarFallback>
+      </Avatar>
+      <div>
+        <h1 class="text-3xl font-bold tracking-tight sm:text-5xl">{m.thomas()}</h1>
+        <p class="mt-1 text-muted-foreground sm:text-lg">{personal.data?.work[0].title}</p>
+        <a href="/about" class="mt-4 inline-flex items-center gap-4 bg-primary px-3 py-2 text-sm font-bold text-card hover:underline sm:mt-6">
+          {m.AboutPage()} <ArrowUpRight size={16} />
+        </a>
+      </div>
+    </section>
+
+    <section class="border-y bg-muted px-5 py-4 sm:px-8">
+      <NowPlaying />
+    </section>
+
+    <section>
+      <Socials socials={personal.data?.contact} />
+    </section>
   </div>
-</div>
-
-<main class="container max-w-3xl mx-auto px-5 md:px-0 min-h-full flex flex-1 flex-col justify-center items-center text-center">
-  <section class="relative">
-    <Avatar class="size-64 mb-2" style="view-transition-name: thomas-image">
-      <AvatarImage src={thomasImage} />
-      <AvatarFallback>TM</AvatarFallback>
-    </Avatar>
-    {#if personal.data?.status}
-      <Status class="absolute top-5 right-1/9" status={personal.data.status} />
-    {/if}
-  </section>
-
-  <h1 class="text-4xl font-bold mb-2">{m.thomas()}</h1>
-  <p class="text-lg">{personal.data?.work[0].title}</p>
-  <p class="text-lg">{personal.data?.location}</p>
-
-  <div class="mt-4 flex h-5 justify-center items-center space-x-4 text-sm">
-    <a href="/about" class="hover:underline">
-      {m.AboutPage()}
-    </a>
-  </div>
-
-  <section class="w-full my-4">
-    <NowPlaying />
-  </section>
-
-  <section class="w-2/3 mt-2 mb-4">
-    <Socials socials={personal.data?.contact} />
-  </section>
 </main>

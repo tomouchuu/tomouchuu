@@ -18,7 +18,7 @@
 </script>
 
 <div>
-  <h2 class="text-2xl font-semibold mb-4">History</h2>
+  <h2 class="bg-muted px-5 py-4 text-lg font-semibold sm:px-8">History</h2>
 
   {#if status === 'pending'}
     <div class="space-y-4">
@@ -39,11 +39,11 @@
   {:else if status === 'error'}
     <p>Could not load timeline.</p>
   {:else}
-    <ol class="relative border-s border-muted-foreground/30 ml-2">
+    <ol class="divide-y border-t">
       {#each work as item (item.company + item.date)}
-        <li class="mb-6 ms-6 last:mb-0">
-          <span class="absolute -start-1.5 mt-1.5 flex h-3 w-3 items-center justify-center rounded-full bg-background ring-4 ring-background">
-            <span class="h-2 w-2 rounded-full bg-primary"></span>
+        <li class="relative py-5 pr-5 pl-11 sm:pr-8 sm:pl-14">
+          <span class="absolute left-5 mt-2 flex sm:left-8">
+            <span class="h-2 w-2 bg-primary"></span>
           </span>
           <div class="flex flex-col">
             <div class="flex items-center gap-2">
@@ -57,7 +57,7 @@
                 {/if}
               </h3>
             </div>
-            <time class="text-sm text-muted-foreground">{item.date}</time>
+            <time class="mt-1 text-xs text-muted-foreground">{item.date}</time>
             {#if item.description}
               <p class="mt-2 text-sm leading-relaxed">{item.description}</p>
             {/if}
