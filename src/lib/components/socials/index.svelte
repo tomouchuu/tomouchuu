@@ -145,17 +145,17 @@
   });
 </script>
 
-<div class="flex flex-row flex-wrap justify-center items-center gap-3 sm:gap-4">
+<div class="flex flex-row flex-wrap justify-center items-center gap-2.5 sm:gap-4">
   {#each socialArray as social (social.name)}
     <a
-      class={`glass-pill inline-table rounded-full p-3 socials ${social.name.toLowerCase()}`}
+      class={`glass-pill inline-table rounded-full p-2.5 sm:p-3 socials ${social.name.toLowerCase()}`}
       href={social.href}
       rel="noopener noreferrer"
       target={social.name === "cv" ? "_blank" : undefined}
       title={social.title}
     >
       {#if social.Icon}
-        <social.Icon class="size-6" />
+        <social.Icon class="size-5 sm:size-6" />
       {:else}
         {social.name}
       {/if}

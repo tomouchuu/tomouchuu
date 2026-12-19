@@ -12,6 +12,8 @@
 @import "@fontsource/m-plus-rounded-1c/latin-800.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Short viewports (e.g. 1280x720 laptops): tighten the home stage so it fits without scrolling. */
+@custom-variant short (@media (max-height: 50rem));
 
 /* PASTEL IDOL STAGE palette.
    Light is a daytime show: sky blue, lilac and pink washes with deep indigo
@@ -259,6 +261,26 @@
       color: CanvasText;
     }
   }
+}
+
+/* Portrait shared-element transition. The ring and photo are one snapshot, so
+   nothing of the old frame is left behind. When both pages have the portrait
+   the images are the same, so instead of cross-fading two copies (which shows
+   both frames at once) only the new snapshot is drawn while it moves and scales. */
+::view-transition-group(thomas-image) {
+  border-radius: 9999px;
+}
+::view-transition-old(thomas-image),
+::view-transition-new(thomas-image) {
+  mix-blend-mode: normal;
+  background: transparent;
+}
+::view-transition-old(thomas-image):not(:only-child) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(thomas-image):not(:only-child) {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
