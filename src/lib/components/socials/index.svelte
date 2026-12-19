@@ -1,95 +1,81 @@
 <style>
+  /* Each brand has a light-theme tone (>= 4.2:1 on the card) and a brighter
+     night tone (>= 4.5:1 on the indigo card). Hover floods the chip with it. */
   .socials {
-    background-color: transparent;
+    --tone: var(--brand);
+    --on-tone: #ffffff;
+    color: var(--tone);
     transition:
       background-color 0.7s,
-      color 0.7s;
+      color 0.7s,
+      translate 0.3s,
+      box-shadow 0.3s;
+  }
+  :global(.dark) .socials {
+    --tone: var(--brand-night);
+    --on-tone: #17112f;
   }
   .socials:hover {
-    color: hsl(var(--social-white)) !important;
+    background-color: var(--tone);
+    border-color: var(--tone);
+    color: var(--on-tone) !important;
+    box-shadow: 0 10px 24px -10px var(--tone);
     transition:
       background-color 0.3s,
-      color 0.3s;
+      color 0.3s,
+      translate 0.3s,
+      box-shadow 0.3s;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .socials:hover {
+      translate: 0 -3px;
+    }
   }
 
   .socials.twitter {
-    color: #55acee;
+    --brand: #1877c2;
+    --brand-night: #8ccbf9;
   }
-  .socials.twitter:hover {
-    background-color: #55acee;
-  }
-
   .socials.instagram {
-    color: #3f729b;
+    --brand: #3f729b;
+    --brand-night: #9cc6e6;
   }
-  .socials.instagram:hover {
-    background-color: #3f729b;
-  }
-
   .socials.discord {
-    color: #7289da;
+    --brand: #5266c9;
+    --brand-night: #b0bdf7;
   }
-  .socials.discord:hover {
-    background-color: #7289da;
-  }
-
   .socials.email {
-    color: #ff4136;
+    --brand: #d42a20;
+    --brand-night: #ffa8a1;
   }
-  .socials.email:hover {
-    background-color: #ff4136;
-  }
-
   .socials.youtube {
-    color: #ff0000;
+    --brand: #d90000;
+    --brand-night: #ffa3a3;
   }
-  .socials.youtube:hover {
-    background-color: #ff0000;
-  }
-
   .socials.twitch {
-    color: #6441a5;
+    --brand: #6441a5;
+    --brand-night: #cbb2f7;
   }
-  .socials.twitch:hover {
-    background-color: #6441a5;
-  }
-
   .socials.letterboxd {
-    color: #202830;
+    --brand: #202830;
+    --brand-night: #c3cfdc;
   }
-  .socials.letterboxd:hover {
-    background-color: #202830;
-  }
-
   .socials.linkedin {
-    color: #0077b5;
+    --brand: #0077b5;
+    --brand-night: #7fcaf0;
   }
-  .socials.linkedin:hover {
-    background-color: #0077b5;
-  }
-
   .socials.listenbrainz {
-    color: #eb743b;
+    --brand: #b5501c;
+    --brand-night: #f7b389;
   }
-  .socials.listenbrainz:hover {
-    background-color: #eb743b;
-  }
-
   .socials.applemusic {
-    color: #ff2f56;
+    --brand: #d81e45;
+    --brand-night: #ffa5b7;
   }
-  .socials.applemusic:hover {
-    background-color: #ff2f56;
-  }
-
   .socials.cv,
   .socials.github {
-    color: var(--foreground);
-  }
-  .socials.cv:hover,
-  .socials.github:hover {
-    background-color: var(--foreground);
-    color: var(--background) !important;
+    --brand: #2a2250;
+    --brand-night: #f5f1ff;
   }
 </style>
 
@@ -159,10 +145,10 @@
   });
 </script>
 
-<div class="flex flex-row flex-wrap justify-center items-center gap-4">
+<div class="flex flex-row flex-wrap justify-center items-center gap-3 sm:gap-4">
   {#each socialArray as social (social.name)}
     <a
-      class={`inline-table border-2 border-accent rounded-lg p-3 socials ${social.name.toLowerCase()}`}
+      class={`glass-pill inline-table rounded-full p-3 socials ${social.name.toLowerCase()}`}
       href={social.href}
       rel="noopener noreferrer"
       target={social.name === "cv" ? "_blank" : undefined}

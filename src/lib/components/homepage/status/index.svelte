@@ -14,10 +14,13 @@
   {#if status === "online"}
     <span
       class={[
-        "absolute -top-1 left-0 inline-flex h-full w-full animate-ping rounded-full opacity-75",
+        "absolute -top-1 left-0 inline-flex h-full w-full rounded-full opacity-75 motion-safe:animate-ping motion-reduce:hidden",
         colorClasses,
       ]}
     ></span>
   {/if}
-  <span class={["relative inline-flex size-6 rounded-full", colorClasses]} title={status}></span>
+  <span
+    class={["relative inline-flex size-6 rounded-full ring-4 ring-(--ring-inner) shadow-md", colorClasses]}
+    title={status}
+  ></span>
 </div>
