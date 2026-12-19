@@ -7,7 +7,7 @@
 <ButtonGroup.Root
   orientation="horizontal"
   aria-label="Toggles"
-  class="cursor-pointer"
+  class="cursor-pointer glass-pill rounded-full p-1 gap-1"
 >
   <ThemeToggle />
   <LanguageToggle />

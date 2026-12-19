@@ -25,7 +25,7 @@
   variant="outline"
   size="icon"
   onclick={() => themeState.setPreference(next)}
-  class="cursor-pointer"
+  class="cursor-pointer rounded-full! border-0! bg-transparent! shadow-none! hover:bg-accent! focus-visible:ring-ring!"
   aria-label={label}
   title={label}
   data-theme-preference={current}
