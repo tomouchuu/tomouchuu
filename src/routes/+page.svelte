@@ -35,7 +35,7 @@
   </div>
 </div>
 
-<main class="container max-w-3xl mx-auto px-5 md:px-0 py-6 min-h-full flex flex-1 flex-col justify-center items-center text-center">
+<main class="container max-w-3xl mx-auto px-5 md:px-0 py-4 short:py-1 min-h-full flex flex-1 flex-col justify-center items-center text-center">
   <section class="relative">
     <!-- Halo and glints around the portrait: decoration only. -->
     <div class="halo" aria-hidden="true"></div>
@@ -44,8 +44,8 @@
     <Sparkle shape="star" class="sparkle absolute bottom-8 -right-6 size-5 text-idol-lilac" style="--delay: 0.6s" />
     <Sparkle class="sparkle absolute bottom-1 left-6 size-3 text-idol-blue" style="--delay: 2s" />
 
-    <div class="portrait-ring relative rounded-full p-1.5 mb-4">
-      <Avatar class="size-56 sm:size-64 border-4 border-(--ring-inner)" style="view-transition-name: thomas-image">
+    <div class="portrait-ring relative rounded-full p-1.5 mb-4 short:mb-3" style="view-transition-name: thomas-image">
+      <Avatar class="size-40 sm:size-64 short:size-36 border-4 border-(--ring-inner)">
         <AvatarImage src={thomasImage} />
         <AvatarFallback>TM</AvatarFallback>
       </Avatar>
@@ -60,7 +60,7 @@
   <p class="text-lg font-medium">{personal.data?.work[0].title}</p>
   <p class="text-lg text-muted-foreground">{personal.data?.location}</p>
 
-  <div class="mt-5 flex justify-center items-center space-x-4 text-sm">
+  <div class="mt-4 sm:mt-5 short:mt-3 flex justify-center items-center space-x-4 text-sm">
     <a
       href="/about"
       class="about-link glass-pill group inline-flex items-center gap-2 rounded-full px-5 py-2 font-medium transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
@@ -71,11 +71,11 @@
     </a>
   </div>
 
-  <section class="w-full max-w-md mt-7 mb-4">
+  <section class="w-full max-w-md mt-5 sm:mt-6 short:mt-4 mb-4 short:mb-2">
     <NowPlaying />
   </section>
 
-  <section class="w-full sm:w-4/5 mt-2 mb-4">
+  <section class="w-full mt-1">
     <Socials socials={personal.data?.contact} />
   </section>
 </main>

@@ -44,8 +44,8 @@
 <StageBackdrop />
 
 <QueryClientProvider client={data.queryClient}>
-  <div class="min-h-screen flex flex-col">
-    <div class="flex flex-col flex-1 pb-10">
+  <div class="min-h-dvh flex flex-col">
+    <div class="flex flex-col flex-1">
       {@render children?.()}
     </div>
     <footer class="mt-auto text-center text-xs min-w-36 max-w-screen-md mx-auto pb-5">
