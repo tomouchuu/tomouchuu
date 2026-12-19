@@ -2,9 +2,10 @@
 	import '../app.css';
   import thomasImage from '#lib/assets/images/thomas.jpg';
 
-  import { Separator } from "#lib/components/ui/separator/index.js";
   import { LocaleWatcher } from "#lib/components/locale-watcher/index.ts";
   import { ThemeWatcher } from "#lib/components/theme-watcher/index.ts";
+  import Sparkle from "#lib/components/sparkle/index.svelte";
+  import StageBackdrop from "#lib/components/stage-backdrop/index.svelte";
   import { m } from '#lib/paraglide/messages.js';
 
   import { QueryClientProvider } from '@tanstack/svelte-query'
@@ -40,15 +41,21 @@
 <LocaleWatcher />
 <ThemeWatcher />
 
+<StageBackdrop />
+
 <QueryClientProvider client={data.queryClient}>
   <div class="min-h-screen flex flex-col">
     <div class="flex flex-col flex-1 pb-10">
       {@render children?.()}
     </div>
-    <footer class="mt-auto text-center text-xs min-w-36 max-w-screen-md mx-auto pb-4">
-      <Separator />
-      <p class="mt-4">
-        {m.thomas()}@<a href="https://uchuu.dev" class="hover:underline">{m.uchuu()}</a>
+    <footer class="mt-auto text-center text-xs min-w-36 max-w-screen-md mx-auto pb-5">
+      <div class="flex items-center justify-center gap-2 text-idol-link" aria-hidden="true">
+        <span class="idol-ribbon h-0.5 w-12 rounded-full"></span>
+        <Sparkle shape="star" class="size-3" />
+        <span class="idol-ribbon h-0.5 w-12 rounded-full -scale-x-100"></span>
+      </div>
+      <p class="mt-3 font-medium tracking-wide">
+        {m.thomas()}@<a href="https://uchuu.dev" class="idol-link">{m.uchuu()}</a>
       </p>
     </footer>
   </div>
