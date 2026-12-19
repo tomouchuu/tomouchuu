@@ -14,7 +14,7 @@
 </script>
 
 <Button
-  class="cursor-pointer"
+  class="cursor-pointer rounded-full! border-0! bg-transparent! shadow-none! hover:bg-accent! focus-visible:ring-ring!"
   onclick={toggleLanguage}
   size="icon"
   variant="outline"

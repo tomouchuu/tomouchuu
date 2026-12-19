@@ -5,6 +5,7 @@
 
   import NowPlaying from "#lib/components/homepage/now-playing/index.svelte";
   import Socials from "#lib/components/socials/index.svelte";
+  import Sparkle from "#lib/components/sparkle/index.svelte";
   import Status from "#lib/components/homepage/status/index.svelte";
   import Toggles from '#lib/components/toggles/index.svelte';
 
@@ -34,32 +35,125 @@
   </div>
 </div>
 
-<main class="container max-w-3xl mx-auto px-5 md:px-0 min-h-full flex flex-1 flex-col justify-center items-center text-center">
+<main class="container max-w-3xl mx-auto px-5 md:px-0 py-6 min-h-full flex flex-1 flex-col justify-center items-center text-center">
   <section class="relative">
-    <Avatar class="size-64 mb-2" style="view-transition-name: thomas-image">
-      <AvatarImage src={thomasImage} />
-      <AvatarFallback>TM</AvatarFallback>
-    </Avatar>
+    <!-- Halo and glints around the portrait: decoration only. -->
+    <div class="halo" aria-hidden="true"></div>
+    <Sparkle class="sparkle absolute -top-2 left-3 size-7 text-idol-pink" style="--delay: 0s" />
+    <Sparkle class="sparkle absolute top-16 -left-7 size-4 text-idol-blue" style="--delay: 1.2s" />
+    <Sparkle shape="star" class="sparkle absolute bottom-8 -right-6 size-5 text-idol-lilac" style="--delay: 0.6s" />
+    <Sparkle class="sparkle absolute bottom-1 left-6 size-3 text-idol-blue" style="--delay: 2s" />
+
+    <div class="portrait-ring relative rounded-full p-1.5 mb-4">
+      <Avatar class="size-56 sm:size-64 border-4 border-(--ring-inner)" style="view-transition-name: thomas-image">
+        <AvatarImage src={thomasImage} />
+        <AvatarFallback>TM</AvatarFallback>
+      </Avatar>
+    </div>
     {#if personal.data?.status}
       <Status class="absolute top-5 right-1/9" status={personal.data.status} />
     {/if}
   </section>
 
-  <h1 class="text-4xl font-bold mb-2">{m.thomas()}</h1>
-  <p class="text-lg">{personal.data?.work[0].title}</p>
-  <p class="text-lg">{personal.data?.location}</p>
+  <h1 class="idol-title text-4xl sm:text-5xl font-extrabold tracking-tight mb-2 pb-1">{m.thomas()}</h1>
+  <div class="idol-ribbon h-1 w-24 rounded-full mb-3" aria-hidden="true"></div>
+  <p class="text-lg font-medium">{personal.data?.work[0].title}</p>
+  <p class="text-lg text-muted-foreground">{personal.data?.location}</p>
 
-  <div class="mt-4 flex h-5 justify-center items-center space-x-4 text-sm">
-    <a href="/about" class="hover:underline">
+  <div class="mt-5 flex justify-center items-center space-x-4 text-sm">
+    <a
+      href="/about"
+      class="about-link glass-pill group inline-flex items-center gap-2 rounded-full px-5 py-2 font-medium transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+    >
+      <Sparkle class="size-3 text-idol-link" />
       {m.AboutPage()}
+      <Sparkle class="size-3 text-idol-link" />
     </a>
   </div>
 
-  <section class="w-full my-4">
+  <section class="w-full max-w-md mt-7 mb-4">
     <NowPlaying />
   </section>
 
-  <section class="w-2/3 mt-2 mb-4">
+  <section class="w-full sm:w-4/5 mt-2 mb-4">
     <Socials socials={personal.data?.contact} />
   </section>
 </main>
+
+<style>
+  .halo {
+    position: absolute;
+    inset: -2.5rem;
+    border-radius: 9999px;
+    background-image: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--idol-pink) 55%, transparent),
+      color-mix(in srgb, var(--idol-lilac) 30%, transparent) 55%,
+      transparent
+    );
+    filter: blur(8px);
+  }
+  .portrait-ring {
+    --angle: 0deg;
+    background-image: conic-gradient(
+      from var(--angle),
+      var(--idol-pink),
+      var(--idol-lilac),
+      var(--idol-blue),
+      var(--idol-lilac),
+      var(--idol-pink)
+    );
+    box-shadow:
+      0 18px 44px -16px color-mix(in srgb, var(--idol-lilac) 80%, transparent),
+      0 0 0 1px var(--glass-border);
+  }
+  @property --angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+  }
+  .about-link:hover {
+    box-shadow:
+      var(--glass-shadow),
+      0 0 0 2px color-mix(in srgb, var(--idol-pink) 70%, transparent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .halo {
+      animation: halo-pulse 5s ease-in-out infinite;
+    }
+    .portrait-ring {
+      animation: ring-spin 14s linear infinite;
+    }
+    section :global(.sparkle) {
+      animation: sparkle-twinkle 3.6s ease-in-out var(--delay, 0s) infinite;
+    }
+  }
+  @keyframes halo-pulse {
+    0%,
+    100% {
+      opacity: 0.7;
+      scale: 0.96;
+    }
+    50% {
+      opacity: 1;
+      scale: 1.05;
+    }
+  }
+  @keyframes ring-spin {
+    to {
+      --angle: 360deg;
+    }
+  }
+  @keyframes sparkle-twinkle {
+    0%,
+    100% {
+      opacity: 0.45;
+      scale: 0.8;
+    }
+    50% {
+      opacity: 1;
+      scale: 1.15;
+    }
+  }
+</style>
