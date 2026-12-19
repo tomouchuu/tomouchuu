@@ -3,6 +3,7 @@
   import * as Breadcrumb from "#lib/components/ui/breadcrumb/index.js";
   import { Avatar, AvatarFallback, AvatarImage } from "#lib/components/ui/avatar/index.js";
   import { m } from "#lib/paraglide/messages.js";
+  import Sparkle from "#lib/components/sparkle/index.svelte";
   import Timeline from "#lib/components/about/timeline/index.svelte";
   import Toggles from '#lib/components/toggles/index.svelte';
 
@@ -15,7 +16,7 @@
 </script>
 
 {#snippet xLink(person: (typeof inspirations)[number])}
-  <a class="underline" href={person.href} title={m.about_x_link_title({ name: person.name })}>{person.name}</a>
+  <a class="idol-link" href={person.href} title={m.about_x_link_title({ name: person.name })}>{person.name}</a>
 {/snippet}
 
 <svelte:head>
@@ -24,12 +25,12 @@
 
 <main class="container max-w-5xl mx-auto p-5 pb-0 flex flex-col gap-4">
   <div class="flex items-center justify-between">
-    <Breadcrumb.Root>
-      <Breadcrumb.List>
+    <Breadcrumb.Root class="glass-pill rounded-full px-4 py-2">
+      <Breadcrumb.List class="font-medium">
         <Breadcrumb.Item>
-          <Breadcrumb.Link href="/">{m.HomePage()}</Breadcrumb.Link>
+          <Breadcrumb.Link href="/" class="rounded-sm hover:text-idol-link">{m.HomePage()}</Breadcrumb.Link>
         </Breadcrumb.Item>
-        <Breadcrumb.Separator />
+        <Breadcrumb.Separator class="text-idol-link"><Sparkle class="size-2.5" /></Breadcrumb.Separator>
         <Breadcrumb.Item>
           <Breadcrumb.Page>{m.AboutPage()}</Breadcrumb.Page>
         </Breadcrumb.Item>
@@ -38,12 +39,16 @@
     <Toggles />
   </div>
 
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-    <section class="relative">
-      <Avatar class="hidden sm:block w-40 h-40 sm:float-right sm:ml-4 mb-4 lg:w-48 lg:h-48" style="view-transition-name: thomas-image">
-        <AvatarImage src={thomasImage} />
-        <AvatarFallback>TM</AvatarFallback>
-      </Avatar>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 mt-2 items-start">
+    <section class="glass-card relative rounded-3xl p-6 sm:p-8 leading-relaxed">
+      <Sparkle class="absolute -top-3 -left-2 size-7 text-idol-pink drop-shadow-sm" />
+      <Sparkle shape="star" class="absolute -bottom-2 -right-2 hidden size-5 text-idol-lilac drop-shadow-sm md:block" />
+      <div class="portrait-ring hidden sm:block sm:float-right sm:ml-5 mb-4 rounded-full p-1">
+        <Avatar class="w-36 h-36 lg:w-40 lg:h-40 border-4 border-(--ring-inner)" style="view-transition-name: thomas-image">
+          <AvatarImage src={thomasImage} />
+          <AvatarFallback>TM</AvatarFallback>
+        </Avatar>
+      </div>
       <p>{m.about_p1()}</p>
       <p class="my-4">{m.about_p2()}</p>
       <p class="my-4">{m.about_p3()}</p>
@@ -52,15 +57,30 @@
       </p>
       <p class="my-4">{m.about_p5()}</p>
       <p class="my-4">
-        {m.about_p6_before()}<a class="underline" href="https://tomestone.gg/character/16899179/tomo-uchuu" title="Tomo's FF14 character">{m.about_p6_link()}</a>{m.about_p6_after()}
+        {m.about_p6_before()}<a class="idol-link" href="https://tomestone.gg/character/16899179/tomo-uchuu" title="Tomo's FF14 character">{m.about_p6_link()}</a>{m.about_p6_after()}
       </p>
       <p class="my-4">
         {m.about_p7_before()}<em>{m.about_p7_emphasis()}</em>{m.about_p7_after()}
       </p>
     </section>
 
-    <section>
+    <section class="glass-card relative rounded-3xl p-6 sm:p-8">
+      <Sparkle class="absolute -top-2.5 -right-2 size-6 text-idol-blue drop-shadow-sm" />
       <Timeline />
     </section>
   </div>
 </main>
+
+<style>
+  .portrait-ring {
+    background-image: conic-gradient(
+      from 200deg,
+      var(--idol-pink),
+      var(--idol-lilac),
+      var(--idol-blue),
+      var(--idol-lilac),
+      var(--idol-pink)
+    );
+    box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--idol-lilac) 80%, transparent);
+  }
+</style>

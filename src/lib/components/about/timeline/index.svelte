@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { fetchPersonalData, type WorkItem } from '#lib/queries/personal.ts'
   import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+  import Sparkle from '#lib/components/sparkle/index.svelte';
 
   let status = $state<'pending' | 'success' | 'error'>('pending')
   let work = $state<WorkItem[]>([])
@@ -18,7 +19,8 @@
 </script>
 
 <div>
-  <h2 class="text-2xl font-semibold mb-4">History</h2>
+  <h2 class="idol-title inline-block text-2xl font-extrabold tracking-tight">History</h2>
+  <div class="idol-ribbon h-1 w-14 rounded-full mt-1 mb-6" aria-hidden="true"></div>
 
   {#if status === 'pending'}
     <div class="space-y-4">
@@ -26,7 +28,7 @@
       <div class="space-y-3">
         {#each Array(4) as _, index (index)}
           <div class="flex items-start space-x-4">
-            <div class="w-2 h-2 rounded-full bg-muted-foreground mt-2"></div>
+            <div class="idol-ribbon size-3 rounded-full mt-1.5"></div>
             <div class="flex-1">
               <Skeleton class="h-5 w-64" />
               <Skeleton class="h-4 w-40 mt-2" />
@@ -39,25 +41,26 @@
   {:else if status === 'error'}
     <p>Could not load timeline.</p>
   {:else}
-    <ol class="relative border-s border-muted-foreground/30 ml-2">
+    <!-- Stepped list threaded on a pastel ribbon, one star per stop. -->
+    <ol class="ribbon relative ml-3">
       {#each work as item (item.company + item.date)}
-        <li class="mb-6 ms-6 last:mb-0">
-          <span class="absolute -start-1.5 mt-1.5 flex h-3 w-3 items-center justify-center rounded-full bg-background ring-4 ring-background">
-            <span class="h-2 w-2 rounded-full bg-primary"></span>
+        <li class="relative mb-7 ps-8 last:mb-0">
+          <span class="absolute -start-3 top-0 grid size-6 place-items-center rounded-full bg-(--ring-inner) text-idol-link shadow-sm ring-1 ring-(--glass-border)">
+            <Sparkle shape="star" class="size-3.5" />
           </span>
-          <div class="flex flex-col">
+          <div class="flex flex-col items-start">
             <div class="flex items-center gap-2">
-              <h3 class="font-medium">
+              <h3 class="font-medium leading-snug">
                 {item.title}
                 {item.company && ' @ '}
                 {#if item.url}
-                  <a href={item.url} target="_blank" rel="noopener" class="hover:underline">{item.company}</a>
+                  <a href={item.url} target="_blank" rel="noopener" class="idol-link">{item.company}</a>
                 {:else}
                   {item.company}
                 {/if}
               </h3>
             </div>
-            <time class="text-sm text-muted-foreground">{item.date}</time>
+            <time class="date mt-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium">{item.date}</time>
             {#if item.description}
               <p class="mt-2 text-sm leading-relaxed">{item.description}</p>
             {/if}
@@ -67,3 +70,20 @@
     </ol>
   {/if}
 </div>
+
+<style>
+  .ribbon::before {
+    content: "";
+    position: absolute;
+    inset-block: 0.5rem;
+    inset-inline-start: -2px;
+    width: 4px;
+    border-radius: 9999px;
+    background-image: linear-gradient(180deg, var(--idol-blue), var(--idol-lilac), var(--idol-pink));
+  }
+  .date {
+    background-color: color-mix(in srgb, var(--idol-lilac) 24%, transparent);
+    border: 1px solid color-mix(in srgb, var(--idol-lilac) 60%, transparent);
+    color: var(--foreground);
+  }
+</style>
