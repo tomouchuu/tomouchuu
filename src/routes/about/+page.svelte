@@ -7,6 +7,8 @@
   import Timeline from "#lib/components/about/timeline/index.svelte";
   import Toggles from '#lib/components/toggles/index.svelte';
 
+  const { data } = $props();
+
   const inspirations = [
     { name: "Theo", href: "https://x.com/theo" },
     { name: "Kit Langton", href: "https://x.com/kitlangton" },
@@ -23,7 +25,7 @@
   <title>{m.AboutPage()} | {m.thomas()}@{m.uchuu()}</title>
 </svelte:head>
 
-<main class="container max-w-5xl mx-auto p-5 pb-0 flex flex-col gap-4">
+<main class="container max-w-5xl mx-auto p-5 pb-10 flex flex-col gap-4">
   <div class="flex items-center justify-between">
     <Breadcrumb.Root class="glass-pill rounded-full px-4 py-2">
       <Breadcrumb.List class="font-medium">
@@ -43,8 +45,8 @@
     <section class="glass-card relative rounded-3xl p-6 sm:p-8 leading-relaxed">
       <Sparkle class="absolute -top-3 -left-2 size-7 text-idol-pink drop-shadow-sm" />
       <Sparkle shape="star" class="absolute -bottom-2 -right-2 hidden size-5 text-idol-lilac drop-shadow-sm md:block" />
-      <div class="portrait-ring hidden sm:block sm:float-right sm:ml-5 mb-4 rounded-full p-1">
-        <Avatar class="w-36 h-36 lg:w-40 lg:h-40 border-4 border-(--ring-inner)" style="view-transition-name: thomas-image">
+      <div class="portrait-ring hidden sm:block sm:float-right sm:ml-5 mb-4 rounded-full p-1" style="view-transition-name: thomas-image">
+        <Avatar class="w-36 h-36 lg:w-40 lg:h-40 border-4 border-(--ring-inner)">
           <AvatarImage src={thomasImage} />
           <AvatarFallback>TM</AvatarFallback>
         </Avatar>
@@ -66,7 +68,7 @@
 
     <section class="glass-card relative rounded-3xl p-6 sm:p-8">
       <Sparkle class="absolute -top-2.5 -right-2 size-6 text-idol-blue drop-shadow-sm" />
-      <Timeline />
+      <Timeline initialWork={data?.work} />
     </section>
   </div>
 </main>
