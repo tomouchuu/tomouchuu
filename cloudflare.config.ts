@@ -2,7 +2,7 @@
 // (through @cloudflare/vite-plugin 2): `vite dev`, `vite build`,
 // `vite preview`, `cf deploy` and `cf previews deploy` all read it.
 // The adapter sets the entrypoint and adds the ASSETS binding itself.
-import { defineConfig } from "cf/config";
+import { bindings, defineConfig } from "cf/config";
 
 export default defineConfig({
   worker: {
@@ -19,5 +19,13 @@ export default defineConfig({
     previewUrls: true,
     // Applies to production and Worker Previews alike.
     observability: { enabled: true },
+    // Secrets the /calendar page reads (Fastmail CalDAV). Names only: set the
+    // values with `cf workers secrets update <NAME>` for production and in the
+    // dashboard's Previews Base for Previews. Never put values in this file.
+    env: {
+      FASTMAIL_USERNAME: bindings.secret(),
+      FASTMAIL_APP_PASSWORD: bindings.secret(),
+      FASTMAIL_CALENDAR_URL: bindings.secret(),
+    },
   },
 });
