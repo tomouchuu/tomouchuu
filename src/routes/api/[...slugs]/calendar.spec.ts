@@ -1,0 +1,270 @@
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { clearCalendarCache, clearRateLimits, MAX_REQUESTS } from "#lib/server/calendar/index.ts";
+
+// Fake Worker secrets: names as in production, made-up values.
+const env = vi.hoisted(() => ({
+  FASTMAIL_USERNAME: "me@example.test" as string | undefined,
+  FASTMAIL_APP_PASSWORD: "secret" as string | undefined,
+  FASTMAIL_CALENDAR_URL: "https://caldav.fastmail.com/dav/calendars/user/me/default/" as string | undefined,
+}));
+vi.mock("$app/env/private", () => ({
+  get FASTMAIL_USERNAME() {
+    return env.FASTMAIL_USERNAME;
+  },
+  get FASTMAIL_APP_PASSWORD() {
+    return env.FASTMAIL_APP_PASSWORD;
+  },
+  get FASTMAIL_CALENDAR_URL() {
+    return env.FASTMAIL_CALENDAR_URL;
+  },
+}));
+
+const { app } = await import("#lib/server/api.ts");
+
+const ics = `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//test//EN
+BEGIN:VEVENT
+UID:1
+DTSTAMP:20261101T000000Z
+DTSTART:20261110T090000Z
+DTEND:20261110T100000Z
+SUMMARY:Private
+END:VEVENT
+END:VCALENDAR`;
+
+const escapeXml = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const multistatus = (calendar: string) => `<?xml version="1.0" encoding="utf-8"?>
+<d:multistatus xmlns:d="DAV:" xmlns:cal="urn:ietf:params:xml:ns:caldav">
+  <d:response>
+    <d:href>/dav/calendars/user/me/default/1.ics</d:href>
+    <d:propstat>
+      <d:prop><cal:calendar-data>${escapeXml(calendar)}</cal:calendar-data></d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status>
+    </d:propstat>
+  </d:response>
+</d:multistatus>`;
+
+const NOVEMBER = "start=2026-11-01T00:00:00.000Z&end=2026-12-01T00:00:00.000Z";
+
+let ip = 0;
+/** A fresh address per call keeps the in-memory rate limiter out of the way. */
+const call = (query = NOVEMBER, address = `10.0.0.${++ip}`) =>
+  app.handle(
+    new Request(`http://localhost/api/calendar?${query}`, {
+      headers: { "cf-connecting-ip": address },
+    }),
+  );
+
+const stubFetch = (respond: () => Response | Promise<Response>) => {
+  const fetchMock = vi.fn(async () => respond());
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+};
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  env.FASTMAIL_USERNAME = "me@example.test";
+  env.FASTMAIL_APP_PASSWORD = "secret";
+  env.FASTMAIL_CALENDAR_URL = "https://caldav.fastmail.com/dav/calendars/user/me/default/";
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+  clearCalendarCache();
+  clearRateLimits();
+});
+
+describe("GET /api/calendar", () => {
+  it("returns { slots } on success, same shape as busy-calendar, cacheable for 60 s", async () => {
+    stubFetch(() => new Response(multistatus(ics), { status: 207 }));
+
+    const response = await call();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("public, max-age=60");
+    expect(await response.json()).toEqual({
+      slots: [
+        {
+          start: "2026-11-10T09:00:00.000Z",
+          end: "2026-11-10T10:00:00.000Z",
+          allDay: false,
+        },
+      ],
+    });
+  });
+
+  it.each([
+    [401, 503, "Calendar service credentials were rejected"],
+    [403, 503, "Calendar service credentials were rejected"],
+    [404, 502, "Calendar service returned an unexpected response"],
+  ])("maps upstream %i to %i { error } without retrying", async (upstream, status, message) => {
+    const fetchMock = stubFetch(() => new Response("", { status: upstream }));
+
+    const response = await call();
+
+    expect(response.status).toBe(status);
+    expect(response.headers.get("cache-control")).toBeNull();
+    expect(await response.json()).toEqual({ error: message });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("maps a persistent network failure to 502 after retrying", async () => {
+    const fetchMock = stubFetch(() => {
+      throw new TypeError("fetch failed");
+    });
+
+    const response = await call();
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "Could not reach calendar service" });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("logs the error tag but never the credentials", async () => {
+    stubFetch(() => new Response("", { status: 401 }));
+
+    await call();
+
+    const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
+    expect(logged).toContain("CalDavAuthError");
+    expect(logged).not.toContain("secret");
+    expect(logged).not.toContain(btoa(`${env.FASTMAIL_USERNAME}:secret`));
+  });
+
+  it.each([
+    ["no parameters", ""],
+    ["no end", "start=2026-11-01T00:00:00.000Z"],
+    ["a date that is not ISO", "start=yesterday&end=2026-12-01T00:00:00.000Z"],
+    ["an end before the start", "start=2026-12-01T00:00:00.000Z&end=2026-11-01T00:00:00.000Z"],
+    ["a range over 100 days", "start=2026-01-01T00:00:00.000Z&end=2026-12-01T00:00:00.000Z"],
+  ])("rejects %s with 400 { error } before calling Fastmail", async (_label, query) => {
+    const fetchMock = stubFetch(() => new Response(multistatus(ics), { status: 207 }));
+
+    const response = await call(query);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: expect.any(String) });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["blank", "   "],
+  ])("answers 503 { error } when the secrets are %s, without calling Fastmail", async (_label, value) => {
+    env.FASTMAIL_APP_PASSWORD = value;
+    const fetchMock = stubFetch(() => new Response(multistatus(ics), { status: 207 }));
+
+    const response = await call();
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "Calendar service is not configured" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
+    expect(logged).toContain("FASTMAIL_APP_PASSWORD");
+    expect(logged).not.toContain("me@example.test");
+  });
+
+  it(`allows ${MAX_REQUESTS} requests a minute per IP, then answers 429 with Retry-After`, async () => {
+    const fetchMock = stubFetch(() => new Response(multistatus(ics), { status: 207 }));
+
+    for (let i = 0; i < MAX_REQUESTS; i++) {
+      expect((await call(NOVEMBER, "192.0.2.1")).status).toBe(200);
+    }
+    const limited = await call(NOVEMBER, "192.0.2.1");
+
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toEqual({ error: "Too many requests" });
+    expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(limited.headers.get("x-ratelimit-remaining")).toBe("0");
+    // Other clients are unaffected, and the repeats were served from the cache.
+    expect((await call(NOVEMBER, "192.0.2.2")).status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("never lets titles, descriptions, attendees or locations into the response", async () => {
+    const privateIcs = readFileSync(
+      new URL("../../../lib/server/calendar/fixtures/private-details.ics", import.meta.url),
+      "utf8",
+    );
+    stubFetch(() => new Response(multistatus(privateIcs), { status: 207 }));
+
+    const response = await call();
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    const { slots } = JSON.parse(body) as { slots: Record<string, unknown>[] };
+    expect(slots.length).toBeGreaterThan(0);
+    for (const slot of slots) {
+      expect(Object.keys(slot).every((key) => ["start", "end", "allDay", "startDate", "endDate"].includes(key))).toBe(true);
+    }
+    for (const leak of ["Secret", "therapy", "Baker Street", "documents", "secret.example", "secret-uid", "mailto:"]) {
+      expect(body).not.toContain(leak);
+    }
+  });
+});
+
+describe("GET /api/calendar caching", () => {
+  it("serves the same range from the cache within 60 s without calling Fastmail again", async () => {
+    const fetchMock = stubFetch(() => new Response(multistatus(ics), { status: 207 }));
+
+    const [first, second] = await Promise.all([call(), call()]);
+    const third = await call();
+
+    expect([first.status, second.status, third.status]).toEqual([200, 200, 200]);
+    expect(await third.json()).toEqual(await first.json());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("fetches a different range separately", async () => {
+    const fetchMock = stubFetch(() => new Response(multistatus(ics), { status: 207 }));
+
+    await call();
+    await call("start=2026-12-01T00:00:00.000Z&end=2027-01-01T00:00:00.000Z");
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("fetches again once the 60 s have passed", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-05T12:00:00Z"));
+    const fetchMock = stubFetch(() => new Response(multistatus(ics), { status: 207 }));
+
+    await call();
+    vi.setSystemTime(new Date("2026-11-05T12:00:59Z"));
+    await call();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    vi.setSystemTime(new Date("2026-11-05T12:01:01Z"));
+    await call();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not cache failures", async () => {
+    const fetchMock = stubFetch(() => new Response("", { status: 401 }));
+
+    expect((await call()).status).toBe(503);
+    fetchMock.mockImplementation(async () => new Response(multistatus(ics), { status: 207 }));
+    expect((await call()).status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("GET /api/calendar on Workers", () => {
+  it("validates the query without compiling code at request time", async () => {
+    // Build the request first: Node lazily loads undici, which reads `Function.prototype`.
+    const request = new Request("http://localhost/api/calendar?start=nope&end=nope");
+    vi.stubGlobal("Function", () => {
+      throw new EvalError("Code generation from strings disallowed for this context");
+    });
+
+    const response = await app.handle(request);
+
+    expect(response.status, await response.text()).toBe(400);
+  });
+});

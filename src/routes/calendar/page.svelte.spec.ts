@@ -1,0 +1,189 @@
+import { page } from "vitest/browser";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { render } from "vitest-browser-svelte";
+import { overwriteGetLocale } from "#lib/paraglide/runtime.js";
+import { mockPage, setMockUrl } from "../../test/mock-app-state.svelte.ts";
+import CalendarPage from "../../test/CalendarPageTestWrapper.svelte";
+
+vi.mock("$app/state", async () => ({
+  page: (await import("../../test/mock-app-state.svelte.ts")).mockPage,
+}));
+vi.mock("$app/navigation", async () => {
+  const { setMockUrl: navigate } = await import("../../test/mock-app-state.svelte.ts");
+  return { goto: vi.fn(async (href: string) => navigate(href)) };
+});
+
+const { goto } = await import("$app/navigation");
+
+// November 2026, made-up busy times only.
+const slots = [
+  { start: "2026-11-10T09:00:00.000Z", end: "2026-11-10T10:00:00.000Z", allDay: false },
+  {
+    start: "2026-11-12T00:00:00.000Z",
+    end: "2026-11-13T00:00:00.000Z",
+    allDay: true,
+    startDate: "2026-11-12",
+    endDate: "2026-11-13",
+  },
+  // 20:00-21:00 in London on the 15th; 05:00-06:00 on the 16th in Tokyo.
+  { start: "2026-11-15T20:00:00.000Z", end: "2026-11-15T21:00:00.000Z", allDay: false },
+];
+
+const useLocale = (locale: "en" | "ja") => overwriteGetLocale(() => locale);
+
+/** Stubs the network boundary: every `/api/calendar` request gets `respond()`. */
+const stubCalendarApi = (respond: () => Response) => {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+    if (url.pathname !== "/api/calendar") throw new Error(`Unexpected fetch ${url}`);
+    return respond();
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+};
+
+const ok = () => Response.json({ slots });
+
+const day = (name: string | RegExp) => page.getByRole("button", { name });
+
+describe("/calendar/+page.svelte", () => {
+  beforeEach(async () => {
+    useLocale("en");
+    setMockUrl("/calendar?month=2026-11&timezone=Europe/London");
+    vi.mocked(goto).mockClear();
+    await page.viewport(1280, 900);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    useLocale("en");
+  });
+
+  it("renders the month grid from /api/calendar, with busy days marked", async () => {
+    const fetchMock = stubCalendarApi(ok);
+    render(CalendarPage);
+
+    await expect.element(page.getByRole("heading", { level: 1, name: "Thomas Busy Calendar" })).toBeInTheDocument();
+    await expect.element(page.getByRole("heading", { level: 2, name: "November 2026" })).toBeInTheDocument();
+    await expect.element(day("Tuesday, November 10, 2026, busy")).toBeInTheDocument();
+    await expect.element(day("Thursday, November 12, 2026, busy")).toBeInTheDocument();
+    await expect.element(day("Wednesday, November 11, 2026")).toBeInTheDocument();
+
+    const requested = new URL(String(fetchMock.mock.calls[0][0]), location.href);
+    expect(requested.searchParams.get("start")).toBe("2026-10-25T00:00:00.000Z");
+    expect(requested.searchParams.get("end")).toBe("2026-12-07T23:59:59.999Z");
+    expect(document.title).toBe("Thomas Busy Calendar | Thomas@Uchuu");
+  });
+
+  it("shows a day's busy times in the sidebar, or that it has none", async () => {
+    stubCalendarApi(ok);
+    render(CalendarPage);
+
+    await expect.element(page.getByText("Select a day to view availability")).toBeInTheDocument();
+
+    await day("Tuesday, November 10, 2026, busy").click();
+    const sidebar = page.getByRole("complementary");
+    await expect.element(sidebar.getByRole("heading", { name: "Tuesday, November 10, 2026" })).toBeInTheDocument();
+    await expect.element(sidebar.getByText("9:00 AM – 10:00 AM")).toBeInTheDocument();
+    await expect.element(sidebar.getByText("Busy")).toBeInTheDocument();
+
+    await day("Thursday, November 12, 2026, busy").click();
+    await expect.element(sidebar.getByText("All day")).toBeInTheDocument();
+
+    await day("Wednesday, November 11, 2026").click();
+    await expect.element(sidebar.getByText("No busy times on this day.")).toBeInTheDocument();
+  });
+
+  it("switches time zone through the URL and moves the slots with it", async () => {
+    stubCalendarApi(ok);
+    render(CalendarPage);
+
+    await expect.element(day("Sunday, November 15, 2026, busy")).toBeInTheDocument();
+    await expect.element(day("Monday, November 16, 2026")).toBeInTheDocument();
+
+    await page.getByRole("combobox").selectOptions("Tokyo");
+
+    expect(goto).toHaveBeenCalledWith(
+      "/calendar?month=2026-11&timezone=Asia%2FTokyo",
+      expect.objectContaining({ replace: true, reset: false }),
+    );
+    expect(mockPage.url.searchParams.get("timezone")).toBe("Asia/Tokyo");
+    await expect.element(day("Monday, November 16, 2026, busy")).toBeInTheDocument();
+    await expect.element(day("Sunday, November 15, 2026")).toBeInTheDocument();
+
+    await day("Monday, November 16, 2026, busy").click();
+    await expect.element(page.getByRole("complementary").getByText("5:00 AM – 6:00 AM")).toBeInTheDocument();
+  });
+
+  it("moves between months through the URL", async () => {
+    stubCalendarApi(ok);
+    render(CalendarPage);
+
+    await page.getByRole("button", { name: "Next month" }).click();
+
+    expect(mockPage.url.searchParams.get("month")).toBe("2026-12");
+    await expect.element(page.getByRole("heading", { level: 2, name: "December 2026" })).toBeInTheDocument();
+  });
+
+  it("opens the day in a drawer on a phone", async () => {
+    await page.viewport(390, 844);
+    stubCalendarApi(ok);
+    render(CalendarPage);
+
+    await day("Tuesday, November 10, 2026, busy").click();
+
+    const drawer = page.getByRole("dialog", { name: "Availability for Tue, Nov 10" });
+    await expect.element(drawer).toBeVisible();
+    await expect.element(drawer.getByText("9:00 AM – 10:00 AM")).toBeInTheDocument();
+
+    await drawer.getByRole("button", { name: "Close availability" }).click();
+    await expect.element(drawer).not.toBeInTheDocument();
+  });
+
+  it("shows the error state with the server's reason and can retry", async () => {
+    const fetchMock = stubCalendarApi(() =>
+      Response.json({ error: "Calendar service is not configured" }, { status: 503 }),
+    );
+    render(CalendarPage);
+
+    const alert = page.getByRole("alert");
+    await expect.element(alert.getByText("Could not load the calendar.")).toBeInTheDocument();
+    await expect.element(alert.getByText("Calendar service is not configured")).toBeInTheDocument();
+
+    fetchMock.mockImplementation(async () => ok());
+    await alert.getByRole("button", { name: "Try again" }).click();
+    await expect.element(day("Tuesday, November 10, 2026, busy")).toBeInTheDocument();
+  });
+
+  describe("in Japanese", () => {
+    it("uses the Japanese strings and dates", async () => {
+      useLocale("ja");
+      stubCalendarApi(ok);
+      render(CalendarPage);
+
+      await expect.element(page.getByRole("heading", { level: 1, name: "トーマスの空き状況カレンダー" })).toBeInTheDocument();
+      await expect.element(page.getByRole("heading", { level: 2, name: "2026年11月" })).toBeInTheDocument();
+      await expect.element(page.getByText("日", { exact: true })).toBeInTheDocument();
+      await expect.element(page.getByRole("option", { name: "東京" })).toBeInTheDocument();
+      await expect.element(page.getByText("日付を選ぶと、空き状況を確認できます")).toBeInTheDocument();
+
+      await day("2026年11月10日火曜日、予定あり").click();
+      const sidebar = page.getByRole("complementary");
+      await expect.element(sidebar.getByText("予定あり")).toBeInTheDocument();
+      await expect.element(sidebar.getByText("9:00 – 10:00")).toBeInTheDocument();
+
+      await day("2026年11月11日水曜日").click();
+      await expect.element(sidebar.getByText("この日は予定がありません。")).toBeInTheDocument();
+      expect(document.title).toBe("トーマスの空き状況カレンダー | トーマス@宇宙");
+    });
+
+    it("shows the error state in Japanese", async () => {
+      useLocale("ja");
+      stubCalendarApi(() => Response.json({ error: "Calendar service timed out" }, { status: 504 }));
+      render(CalendarPage);
+
+      await expect.element(page.getByRole("alert").getByText("カレンダーを読み込めませんでした。")).toBeInTheDocument();
+      await expect.element(page.getByRole("button", { name: "もう一度試す" })).toBeInTheDocument();
+    });
+  });
+});
