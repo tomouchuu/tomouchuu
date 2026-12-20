@@ -33,6 +33,63 @@ The now-playing widget reads `/api/nowplaying`, which needs no API keys or
   `Cache-Control: public, max-age=5`. The widget polls every 10 seconds and
   stops while the tab is hidden.
 
+## Busy/free calendar (`/calendar`)
+
+`/calendar` shows Thomas's Fastmail calendar as busy/free only (moved from
+uchuudev/busy-calendar). The page asks `GET /api/calendar?start&end` (ISO
+date-times) for each visible month plus a week either side, and shows a month
+grid, the day's busy times (sidebar on desktop, drawer on phones) and a time
+zone switch (London, Tokyo or the viewer's own zone), kept in the URL as
+`?month=YYYY-MM&timezone=<IANA zone>`. It is server-rendered, not prerendered.
+
+- **Privacy.** The Worker logs in to Fastmail CalDAV, runs a time-range
+  `REPORT` and returns `{ slots: [{ start, end, allDay?, startDate?, endDate? }] }`
+  (all-day: `startDate` inclusive, `endDate` exclusive, `YYYY-MM-DD`). Only
+  times and the all-day flag leave the server: no titles, descriptions,
+  locations or attendees. Transparent (free) and cancelled events are dropped.
+  Logs carry error tags, URLs and status codes, never credentials.
+- **Secrets** (names only; set them as Worker secrets, never in files):
+  `FASTMAIL_USERNAME`, `FASTMAIL_APP_PASSWORD` (a Fastmail app password with
+  CalDAV access) and `FASTMAIL_CALENDAR_URL` (a CalDAV calendar URL, or `auto`
+  for the first calendar). They are declared in `src/env.ts` (read through
+  `$app/env/private`) and as `bindings.secret()` in `cloudflare.config.ts`.
+  Production: `cf workers secrets update <NAME> --worker tomouchuu --text <value>`
+  for each (or `cf deploy --secrets-file <file>` with all three in a JSON or
+  `.env` file that is never committed). Previews:
+  set them under the Worker's **Settings → Variables and secrets → Previews
+  Base** in the dashboard. A Worker without them still serves every page;
+  `/api/calendar` answers `503 { error: "Calendar service is not configured" }`
+  and the page shows its error state.
+- **Caching.** Each Worker isolate keeps successful lookups for 60 seconds per
+  range (failures are not cached), and responses carry
+  `Cache-Control: public, max-age=60`.
+- **Rate limiting.** 60 requests a minute per client IP (`cf-connecting-ip`),
+  answered with `429` and `Retry-After`. The counts live in memory per isolate,
+  so the limit is best-effort.
+- **Errors.** Bad or missing `start`/`end`, an end before the start or a range
+  over 100 days: `400`. Fastmail rejecting the credentials: `503`; unreachable
+  or an unexpected answer: `502`; over 8 seconds (retries included): `504`.
+  Every error body is `{ error }`.
+- **Headers.** `/calendar` and `/api/calendar` get `X-Content-Type-Options:
+  nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and
+  `X-Frame-Options: DENY` (`src/lib/server/calendar/headers.ts`). There is no
+  site-wide CSP on purpose: it could break artwork, fonts or other pages.
+
+### Effect
+
+The calendar's server code (`src/lib/server/calendar/`) is written with
+[Effect](https://effect.website) 4: tagged errors (`Data.TaggedError`) for
+timeouts, rejected credentials, network failures and bad responses; each
+CalDAV request retries transient failures twice with exponential backoff
+(200 ms, 400 ms) inside an 8 second timeout that aborts the in-flight fetch;
+the per-range cache is an Effect `Cache`. The Elysia route runs it with
+`Effect.runPromise` and maps the tagged errors to HTTP statuses.
+
+Import Effect **by subpath only** (`import * as Effect from "effect/Effect"`),
+never from the `effect` barrel: the Worker bundle step does not tree-shake the
+barrel. `effect` is pinned to an exact version, with `@effect/vitest` on the
+same version; tests use `it.effect` and `TestClock` for retries and timeouts.
+
 ## Cloudflare Workers
 
 The SvelteKit app runs on Cloudflare Workers with Static Assets, built by
@@ -54,7 +111,8 @@ The `workers.dev` route (`workersDev: false`) and Preview/Version URLs
 so they override the Preview URLs toggle in the Cloudflare dashboard: change
 them in `cloudflare.config.ts`, not in the dashboard.
 
-The Worker needs no secrets. If the now-playing widget only shows ListenBrainz
+Apart from the calendar's Fastmail secrets (above), the Worker needs no
+secrets. If the now-playing widget only shows ListenBrainz
 data, check the Worker logs for `[cider]` lines (Cider unreachable, timed out,
 non-OK or unparseable). If it shows "Could not load ListenBrainz data", both
 sources failed: `[listenbrainz]` lines say whether ListenBrainz was
