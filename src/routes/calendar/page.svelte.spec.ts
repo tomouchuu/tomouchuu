@@ -63,7 +63,7 @@ describe("/calendar/+page.svelte", () => {
     const fetchMock = stubCalendarApi(ok);
     render(CalendarPage);
 
-    await expect.element(page.getByRole("heading", { level: 1, name: "Thomas Busy Calendar" })).toBeInTheDocument();
+    await expect.element(page.getByRole("heading", { level: 1, name: "Thomas' schedule" })).toBeInTheDocument();
     await expect.element(page.getByRole("heading", { level: 2, name: "November 2026" })).toBeInTheDocument();
     await expect.element(day("Tuesday, November 10, 2026, busy")).toBeInTheDocument();
     await expect.element(day("Thursday, November 12, 2026, busy")).toBeInTheDocument();
@@ -72,7 +72,7 @@ describe("/calendar/+page.svelte", () => {
     const requested = new URL(String(fetchMock.mock.calls[0][0]), location.href);
     expect(requested.searchParams.get("start")).toBe("2026-10-25T00:00:00.000Z");
     expect(requested.searchParams.get("end")).toBe("2026-12-07T23:59:59.999Z");
-    expect(document.title).toBe("Thomas Busy Calendar | Thomas@Uchuu");
+    expect(document.title).toBe("Thomas' schedule | Thomas@Uchuu");
   });
 
   it("shows a day's busy times in the sidebar, or that it has none", async () => {
@@ -161,7 +161,7 @@ describe("/calendar/+page.svelte", () => {
       stubCalendarApi(ok);
       render(CalendarPage);
 
-      await expect.element(page.getByRole("heading", { level: 1, name: "トーマスの空き状況カレンダー" })).toBeInTheDocument();
+      await expect.element(page.getByRole("heading", { level: 1, name: "トーマスの予定" })).toBeInTheDocument();
       await expect.element(page.getByRole("heading", { level: 2, name: "2026年11月" })).toBeInTheDocument();
       await expect.element(page.getByText("日", { exact: true })).toBeInTheDocument();
       await expect.element(page.getByRole("option", { name: "東京" })).toBeInTheDocument();
@@ -174,7 +174,7 @@ describe("/calendar/+page.svelte", () => {
 
       await day("2026年11月11日水曜日").click();
       await expect.element(sidebar.getByText("この日は予定がありません。")).toBeInTheDocument();
-      expect(document.title).toBe("トーマスの空き状況カレンダー | トーマス@宇宙");
+      expect(document.title).toBe("トーマスの予定 | トーマス@宇宙");
     });
 
     it("shows the error state in Japanese", async () => {
