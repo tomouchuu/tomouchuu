@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<d:multistatus xmlns:d="DAV:" xmlns:cal="urn:ietf:params:xml:ns:caldav">
+  <d:response>
+    <d:href>/dav/calendars/user/me@example.test/default/b.ics</d:href>
+    <d:propstat>
+      <d:prop>
+        <d:getetag>"etag-b"</d:getetag>
+        <cal:calendar-data content-type="text/calendar" version="2.0">BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Fastmail/2026//EN
+BEGIN:VEVENT
+UID:b
+DTSTAMP:20261101T000000Z
+DTSTART:20261112T130000Z
+DTEND:20261112T140000Z
+SUMMARY:Lunch with A &amp; B &lt;private&gt;
+END:VEVENT
+END:VCALENDAR
+</cal:calendar-data>
+      </d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status>
+    </d:propstat>
+  </d:response>
+  <d:response>
+    <d:href>/dav/calendars/user/me@example.test/default/a.ics</d:href>
+    <d:propstat>
+      <d:prop>
+        <d:getetag>"etag-a"</d:getetag>
+        <cal:calendar-data>BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Fastmail/2026//EN
+BEGIN:VEVENT
+UID:a
+DTSTAMP:20261101T000000Z
+DTSTART:20261110T090000Z
+DTEND:20261110T100000Z
+SUMMARY:Dentist
+END:VEVENT
+END:VCALENDAR
+</cal:calendar-data>
+      </d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status>
+    </d:propstat>
+    <d:propstat>
+      <d:prop>
+        <d:displayname/>
+      </d:prop>
+      <d:status>HTTP/1.1 404 Not Found</d:status>
+    </d:propstat>
+  </d:response>
+  <d:response>
+    <d:href>/dav/calendars/user/me@example.test/default/c.ics</d:href>
+    <d:propstat>
+      <d:prop>
+        <cal:calendar-data>BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Fastmail/2026//EN
+BEGIN:VEVENT
+UID:c
+DTSTAMP:20261101T000000Z
+DTSTART:20261111T090000Z
+DTEND:20261111T100000Z
+END:VEVENT
+END:VCALENDAR
+</cal:calendar-data>
+      </d:prop>
+      <d:status>HTTP/1.1 403 Forbidden</d:status>
+    </d:propstat>
+  </d:response>
+</d:multistatus>

@@ -1,0 +1,34 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Fastmail/2026//EN
+BEGIN:VEVENT
+UID:secret-uid-7f3a@example.test
+DTSTAMP:20261001T000000Z
+DTSTART:20261109T150000Z
+DTEND:20261109T160000Z
+RRULE:FREQ=WEEKLY;COUNT=2
+SUMMARY:Secret summary: therapy session
+LOCATION:Secret location: 221B Baker Street
+DESCRIPTION:Secret description: bring the documents
+ORGANIZER;CN=Secret Organiser:mailto:organiser@secret.example
+ATTENDEE;CN=Secret Attendee:mailto:attendee@secret.example
+URL:https://secret.example/meeting
+CATEGORIES:SecretCategory
+COMMENT:Secret comment
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-PT15M
+DESCRIPTION:Secret alarm text
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:secret-uid-7f3a@example.test
+DTSTAMP:20261001T000000Z
+RECURRENCE-ID:20261116T150000Z
+DTSTART:20261116T170000Z
+DTEND:20261116T180000Z
+SUMMARY:Secret override summary
+LOCATION:Secret override location
+DESCRIPTION:Secret override description
+END:VEVENT
+END:VCALENDAR
