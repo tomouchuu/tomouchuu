@@ -15,6 +15,7 @@
 - Compose class names with `cn`, `clsx`, or Tailwind utilities instead of manual concatenation.
 - Tailwind is the primary styling tool; base UI extends shadcn-svelte components.
 - Use Elysia body validators and throw typed errors (or SvelteKit `error()`) for API/server failures.
+- Import Effect by subpath only (`effect/Effect`, `effect/Data`, ...), never the `effect` barrel: it bloats the Worker bundle.
 - Guard environment variable access and document required keys near usage.
 - Tests should mock network boundaries with `vi.mock` and assert via required assertions.
 - Keep exports named and surface public APIs through `index.ts` barrels.
