@@ -1,12 +1,14 @@
-# In progress / open (as of 2026-12-21, evening)
+# In progress / open (as of 2026-12-21, night)
 
-Main code head = `d59d61e` (PR #47, Calendar link, merged 21 Dec 18:14 UTC, rebase); notes commits `[skip ci]` on top. DEPLOY OK (CI success, Workers Builds build adce159f, live serves the new build, `/`, `/about`, `/calendar`, `/api/personal` 200; link "Calendar"/カレンダー next to About, Tab order About → Calendar, one row at 390x844, scrollHeight == innerHeight at 1440x900/390x844 en+ja light+dark, clicking lands on `/calendar` with the right titles, no console errors). Cleanup done (worktree + local branch removed; only the main worktree; the boat box deleted; a second boat box `bx_yrf7jncc` created 18:21 UTC is NOT mine: left alone). 210 tests in 30 files, check 0 errors + 2 known warnings. Open issues: #14 (waiting on the archive), #46 (planning), #48 (bug, being fixed). Open PRs: none yet.
+PR #49 ("Fix the home page rendering without the social links", closes #48) MERGED by me as a bug fix on green CI (rule): rebase-merged as bce3a10, 2 checks passed; preview showed 0/10 failures (0/6 throttled) vs 4/10 on live before. Open PRs: none. Open issues: #14 (waiting on the archive), #46 (planning); #48 closes with the PR.
 
-## RUNNING: BUG #48: live home page intermittently missing the socials and now-playing links
-Found by the #47 post-merge check: on the LIVE `/`, ~half the time (4 of 6 samples, light/dark, desktop/mobile) only 3 links render (About, Calendar, uchuu.dev): the 11 social links and the now-playing links are missing, no console errors, `/api/personal` is 200 with the contacts. Not caused by #47 (predates it; unknown which release introduced it: #38/#41/#44/#47 history to check). Suspect: the long-standing `state_referenced_locally` warning at `src/lib/components/socials/index.svelte:~90` (captures the initial `socials` value, which is undefined until the personal query resolves), possibly a hydration/cache hand-off race. NOT verified: the thread must reproduce first.
-- Filed #48 (autonomous, small) and started thread `mcp:05312707-609c-496a-ad2e-676604ef005a` (worktree, swarm for light reading; heavy work on a boat box or one command at a time): reproduce on prod read-only (~10 runs) + local prod build, root-cause (git history), fix reactively (`$derived`), regression browser specs that FAIL before the fix, keep `/` non-scrolling + avatar transition + Calendar link, PR "Fix the home page rendering without the social links" with `Closes #48`, also run the 10-run reproduction on the PR preview URL; NOT merged by the thread.
-- This is a BUG FIX: merges on green CI per Thomas's rule (Main's relay): when the thread reports and both checks are green AND its preview reproduction shows 0 failures, pr_merge (rebase) WITHOUT waiting for Thomas, then a verification thread repeating the 10-run live check (must be 0/10 missing links), cleanup, notes, and tell Main + Thomas (my chat) in one line (it's user-visible on his homepage: he should know). If the preview still fails: don't merge; report.
-- Tell Main/Thomas now: found a real homepage bug; fixing it.
+## BUG #48 root cause (from the fix thread `mcp:05312707-609c-496a-ad2e-676604ef005a`, cancelled after opening the PR but PR complete)
+Two problems: (1) the home page's `src/routes/+page.ts` AWAITED both prefetches (personal + nowplaying) before the page became interactive: `/api/nowplaying` often takes 5-20+ s live or returns 502 (Cider is slow), so visitors saw only the server-rendered page with About, Calendar, uchuu.dev until it answered; no console errors; introduced by #26 (`8a9dd4b`), much worse since #41 (`4d17b9e`); #38/#44/#47 didn't touch it. (2) the socials list kept its first value (`state_referenced_locally` at `socials/index.svelte`, from `0d1819f`): if the personal data arrived after mount (e.g. after a failed first request) the socials NEVER appeared. Fix: socials `$derived` from the prop; in the browser the page load starts both requests without awaiting and retries once (like the components); no prefetch on the server (it failed on the Worker anyway and rendered "Could not load ListenBrainz data"; the server now renders the loading skeleton, same initial state as the client so no hydration mismatch); About's cache hand-off unchanged. Tests: browser specs (data after mount, cached, hydration order, failed first request) + socials component case + node cases for the page load; 7 fail with the fix reverted, 19 pass with it; 218 tests; `check` 0 errors and 1 warning (was 2; the one left: `data` in `src/routes/+layout.svelte` sets a dev-only debug global, unrelated); all 16 size/theme/language combos fit without scrolling with the 11 socials, Calendar link and avatar transition. No visual change, no screenshots.
+
+## RUNNING: post-merge verification thread `mcp:f1f0cc7b-b0ba-43f2-84a3-8c2c42dc7de5` for #49
+CI + production Workers Builds on main; THE KEY CHECK: 10+ fresh-context Playwright runs on live `/` (light/dark, desktop/mobile, 3 throttled, 2 ja): must show 0 failures (socials + now-playing present), plus no console errors, scroll fit (1440x900, 390x844), Calendar link, About navigation/timeline, curl'd server render shows the skeleton and not "Could not load ListenBrainz data"; removes worktree `tm-f4b70d68-d2b08ff47d582ebd` + local branch `tm/fix-home-page-social-links`; pulls main; check (expects 0 errors, 1 warning) and test (expects 218). Reports DEPLOY OK/FAILED and "BUG STILL PRESENT" if any live run fails.
+- When it reports OK: tell Thomas in my chat + Main one line ("fixed: 0/N failures live"); update notes (`how-it-is-built`: home page load is non-blocking in the browser, no server prefetch, socials `$derived`, tests 218, check 1 warning; `overview` history Dec 21 #47 + #49; pages line: `/calendar` linked next to About). If BUG STILL PRESENT: tell Main + Thomas, investigate (don't revert unless it's worse).
+- Remember: the bug had been hiding the Cider PLAYING display on live; now Thomas can check it by playing something (still unverified).
 
 ## #14 / busy-calendar retirement: REDIRECT LIVE, ARCHIVE WAITING ON THOMAS (21 Dec)
 - DONE: uchuudev/busy-calendar PR #10 merged by me (3c02e72): `busy-calendar.uchuu.dev` answers 301 → `https://tomo.uchuu.dev/calendar` on every path incl. POST (month/timezone copied; `/api/calendar?...` → plain `/calendar`), `Cache-Control: public, max-age=86400`; Workers Builds + CI (`boat-small`) green; target 200. Known exception: static files (`/robots.txt`, old `/_app/*`) still answer 200. busy-calendar issue #7 closed with a pointer.
@@ -15,11 +17,8 @@ Found by the #47 post-merge check: on the LIVE `/`, ~half the time (4 of 6 sampl
 - #46 (planning, mine): Effect conversion; offer to Thomas, read-only study first (phase 0), no PRs without his OK on the approach. Not started.
 - NOT doing: a new design round (Main's stale note, withdrawn 21 Dec): Fable Editorial/Terminal and Astra Pastel stay discarded.
 
-## To update in notes after the #48 fix lands
-`how-it-is-built` (home layout: two links About + Calendar; the socials fix; tests count), `overview` (pages line: `/calendar` is linked from the home page next to About; history Dec 21 #47 + #48).
-
 ## Not yet verified
-- **The Cider PLAYING path live** (artwork from mzstatic.com, Apple Music links on title/artist/album): never exercised against the real service because Cider reported paused every time it was checked (the playing branch is covered by a fixture only). Thomas can confirm by playing something and looking at tomo.uchuu.dev; if the mapping is off, fix in `cider.ts` (`parseCider`). Ask once, lightly, if it comes up. (Note: the #48 symptom also hides now-playing links on the live page: it may have masked this.)
+- **The Cider PLAYING path live** (artwork from mzstatic.com, Apple Music links on title/artist/album): never exercised against the real service because Cider reported paused every time it was checked (the playing branch is covered by a fixture only). With #49 the widget should now render quickly on live: Thomas can confirm by playing something and looking at tomo.uchuu.dev; if the mapping is off, fix in `cider.ts` (`parseCider`). Ask once, lightly, if it comes up.
 
 ## Open / waiting
 - **Delete the obsolete `LASTFM_API_KEY` Worker secrets** in the Cloudflare dashboard (prod + Previews base-config): tidying only, Thomas's.
@@ -27,12 +26,13 @@ Found by the #47 post-merge check: on the LIVE `/`, ~half the time (4 of 6 sampl
 - Cider share link: if Thomas rotates it in Cider, update `CIDER_LINK_URL` in `src/routes/api/[...slugs]/cider.ts` (one constant).
 
 ## Facts
-- Tests: 210 in 30 files on main; `bun run check` 0 errors + 2 known warnings. Old local branches (about 13 `tm/*`/`autonomous/*`) linger locally and on origin; harmless, delete on request. A stale gitignored `.svelte-kit/.svelte-check` cache reappears after renames: delete it if `check` reports errors about removed components.
+- Tests: 210 on main before #49, 218 after, in 30+ files; `bun run check` 0 errors + 1 warning after #49. Old local branches (about 13 `tm/*`/`autonomous/*`) linger locally and on origin; harmless, delete on request. A stale gitignored `.svelte-kit/.svelte-check` cache reappears after renames: delete it if `check` reports errors about removed components.
 - About bio lives in Paraglide `messages/en.json`/`ja.json`; locale by `PARAGLIDE_LOCALE` cookie; `/about` prerendered English HTML switching language after hydration; `LocaleWatcher` sets `lang` client-side (#40). Design tokens/components: see `how-it-is-built`.
 - PR screenshots go in PR artifacts, uploaded via `endfield-gh-token` (see `overview`; worked for #41, #42, #44, #45, #47). Older screenshots on main (`theme-*`, `kit3-*`, `listenbrainz-*`) stay unless Thomas asks.
-- miina memory: one heavy thread at a time (overload on 18-19 Dec); boat boxes worked well for heavy work in #45 and #47.
+- miina memory: one heavy thread at a time (overload on 18-19 Dec); boat boxes worked well for heavy work in #45, #47, #49 (create with `--no-env`, delete after; leave other people's boxes alone).
 - Named Worker Previews: a preview created before secrets exist keeps answering without them; production is the real test.
 - The Endfield App can't archive repos (needs Administration: write): archiving is Thomas's click.
+- A bug that only shows on live under real API latency can pass all local tests: reproduce with injected delays/failures and measure on the PR preview before merging.
 
 ## Possible small follow-ups (only if Thomas wants; none filed)
 - Show "Paused: …" from Cider instead of falling back to ListenBrainz when paused (small change in `parseCider`).
@@ -40,6 +40,7 @@ Found by the #47 post-merge check: on the LIVE `/`, ~half the time (4 of 6 sampl
 - A very long track title on a phone could push the home page a few pixels past the window (the phone fit is exact; a two-line title fits).
 - Vite pin 8.3.1 (no recorded reason; 8.4.x exists): separate decision.
 - `.gitignore:7` still lists `.wrangler` (harmless).
+- `/api/nowplaying` can take 5-20+ s live or return 502 (Cider slow/failing): the widget now copes, but worth a look at the 3 s timeout/cache in `cider.ts` + `nowplaying.ts` if the live widget still lags.
 
 ## Small known cruft (mention only if relevant)
 - Resume link hidden (`cv:` commented in `personal.ts`) but `static/thomas-moore-resume.pdf` still published.
