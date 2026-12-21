@@ -1,6 +1,7 @@
 import { page } from "vitest/browser";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-svelte";
+import SocialsLateTestWrapper from "../../../test/SocialsLateTestWrapper.svelte";
 import SocialsTestWrapper from "../../../test/SocialsTestWrapper.svelte";
 
 describe("Socials component", () => {
@@ -68,5 +69,22 @@ describe("Socials component", () => {
 
     const cvLink = page.getByRole("link", { name: /cv/i });
     await expect.element(cvLink).toHaveAttribute("target", "_blank");
+  });
+
+  // #48: the home page passes `undefined` until the personal query resolves.
+  it("should render the links when the socials arrive after mount", async () => {
+    let resolve!: (socials: Record<string, string>) => void;
+    const later = new Promise<Record<string, string>>((r) => (resolve = r));
+
+    render(SocialsLateTestWrapper, { later });
+    expect(document.querySelectorAll("a.socials")).toHaveLength(0);
+
+    resolve({ github: "https://github.com/test", email: "test@example.com" });
+
+    await expect.element(page.getByRole("link", { name: /github/i })).toBeInTheDocument();
+    await expect
+      .element(page.getByRole("link", { name: "Email me" }))
+      .toHaveAttribute("href", "mailto:test@example.com");
+    expect(document.querySelectorAll("a.socials")).toHaveLength(2);
   });
 });
