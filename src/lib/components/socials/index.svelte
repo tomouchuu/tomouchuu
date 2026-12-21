@@ -86,10 +86,13 @@
   import MusicIcon from '@lucide/svelte/icons/music';
   import * as Icons from './icons/index.js';
 
-  let { socials } = $props();
-  let socialArray = Object.keys(socials ?? {}).map((key) => {
+  let { socials }: { socials?: Record<string, string> } = $props();
+
+  // Derived, not computed once: the home page passes `undefined` until the
+  // `personal` query resolves, and the list must fill in when it does.
+  const socialArray = $derived(Object.entries(socials ?? {}).map(([key, value]) => {
     const name = key;
-    let href = socials[key];
+    let href = value;
     let title = `Find me on ${name}`;
 
     switch (name) {
@@ -106,7 +109,7 @@
         break;
 
       case "email":
-        href = `mailto:${socials[key]}`;
+        href = `mailto:${value}`;
         title = "Email me";
         break;
 
@@ -142,7 +145,7 @@
       title,
       Icon
     }
-  });
+  }));
 </script>
 
 <div class="flex flex-row flex-wrap justify-center items-center gap-2.5 sm:gap-4">
