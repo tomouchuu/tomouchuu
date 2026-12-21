@@ -22,6 +22,10 @@
     staleTime: 30000, // 30s
     retry: 1,
   }))
+
+  // Shared by the About and Calendar links so both pills look and behave the same.
+  const pageLinkClass =
+    "page-link glass-pill group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-5 py-2 font-medium transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 </script>
 
 <svelte:head>
@@ -60,13 +64,15 @@
   <p class="text-lg font-medium">{personal.data?.work[0].title}</p>
   <p class="text-lg text-muted-foreground">{personal.data?.location}</p>
 
-  <div class="mt-4 sm:mt-5 short:mt-3 flex justify-center items-center space-x-4 text-sm">
-    <a
-      href="/about"
-      class="about-link glass-pill group inline-flex items-center gap-2 rounded-full px-5 py-2 font-medium transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-    >
+  <div class="mt-4 sm:mt-5 short:mt-3 flex flex-nowrap justify-center items-center gap-3 sm:gap-4 text-sm">
+    <a href="/about" class={pageLinkClass}>
       <Sparkle class="size-3 text-idol-link" />
       {m.AboutPage()}
+      <Sparkle class="size-3 text-idol-link" />
+    </a>
+    <a href="/calendar" class={pageLinkClass}>
+      <Sparkle class="size-3 text-idol-link" />
+      {m.CalendarPage()}
       <Sparkle class="size-3 text-idol-link" />
     </a>
   </div>
@@ -112,7 +118,7 @@
     inherits: false;
     initial-value: 0deg;
   }
-  .about-link:hover {
+  .page-link:hover {
     box-shadow:
       var(--glass-shadow),
       0 0 0 2px color-mix(in srgb, var(--idol-pink) 70%, transparent);
