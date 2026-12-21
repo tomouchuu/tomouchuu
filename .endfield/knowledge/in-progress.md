@@ -10,8 +10,17 @@ Nothing running. Open PRs: none. Main code head = `bce3a10` (PR #49, home social
 - #49: Workers Builds build 725bfcdc, live socials appeared 30/30 runs; no layout regressions. Caveat: the first 15-run pass had 2 runs with a console error "502" (probably `/api/nowplaying` when both Cider and ListenBrainz fail) and in one the now-playing area was blank 5 s after load: transient upstream blip; later 35 loads clean. Server-rendered `/` shows 3 loading skeletons and only About/Calendar/uchuu.dev links (socials/now-playing are client-rendered).
 - Worktrees/branches for #47 and #49 removed; my boat boxes deleted.
 
+## #46 (planning, mine): phase-0 study DONE 22 Dec (report only, no PR); waiting on Thomas's decision
+Recommendation from the study: **stay on Elysia for now.**
+- Works on Workers: in effect 4.1.7 `effect/http` + `effect/http-api` ship inside `effect` (no `@effect/platform`); `HttpRouter.toWebHandler` gives `(Request) => Response`, so `+server.ts` stays a one-line fallback. Ran in local workerd with and without `nodejs_compat`.
+- Size (min, gzip): Elysia `/personal` 105 KiB vs HttpApi 100 KiB; full migration makes the Worker about 19 KiB gzip smaller; one route at a time doubles the API part (207 KiB) until Elysia is gone, so it must be ONE PR. Browser: Eden 3.4 KiB vs `HttpApiClient`+`FetchHttpClient` 65 KiB (+61 KiB) vs plain `fetch`+`Schema.decode` 37 KiB.
+- Stability: every HttpApi/HttpRouter/HttpClient module is `@stability unstable` (may break in minors); 18 stable 4.x releases in 11 weeks, 16 touched http/http-api. `@effect/vitest` 4.2.1 needs effect 4.2.1 (currently pinned 4.1.7).
+- Client: HttpApiClient keeps types and drops Eden's quirks (Date conversion, `{data:null,error}`), but needs `Effect.runPromise` glue per svelte-query queryFn.
+- Migration: roughly 1-1.5k lines, ~20 files, one PR (4 groups: personal, nowplaying, listenbrainz/latest, calendar; ~1.1k lines of route specs rewired). Risks: error contract (HttpApi defaults to 400 `HttpApiDecodeError`, not our `{error}` bodies/422/400/502/503), `Cache-Control` headers need middleware, keep the calendar privacy test. Privacy headers live in `hooks.server.ts`, so low risk.
+- Decisions for Thomas if he wants it: (1) OK with unstable APIs pinned exactly, or wait for stable? (2) full migration with typed client (+61 KiB browser) or server-only with `fetch`+Schema (+37 KiB)? (3) single PR? (4) keep the `{error}` contract exactly? (5) bump to effect 4.2.x first?
+- Study spike files in `/tmp/efx-spike/` and `/tmp/efx-rel/` on miina (safe to delete). Do not start a migration PR without Thomas's OK. Tell Thomas the study result once, then leave #46 open.
+
 ## Open
-- **#46 (planning, mine): convert the site's API to Effect.** Offer to Thomas at a nudge; read-only phase-0 study first (is `HttpApi`/`HttpApiClient` viable on Workers + SvelteKit 3, bundle size vs Elysia/Eden, stability given `unstable` subpaths in 4.1.x). No PRs without his OK on the approach.
 - NOT doing: a new design round (Main withdrew it 21 Dec).
 - **Cider PLAYING path never verified live** (artwork from mzstatic.com, Apple Music links): Cider was paused every time it was checked; the playing branch is covered by a fixture only, and #48 may have hidden the widget. Ask Thomas once, lightly, to play something and look at tomo.uchuu.dev; fix mapping in `cider.ts` (`parseCider`).
 - **Delete the obsolete `LASTFM_API_KEY` Worker secrets** in the Cloudflare dashboard (prod + Previews base): Thomas's tidy.
