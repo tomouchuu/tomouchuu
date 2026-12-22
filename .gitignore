@@ -29,3 +29,6 @@ src/lib/paraglide
 
 # Cloudflare build output and generated types (@sveltejs/adapter-cloudflare 10)
 /.cloudflare
+
+# Screenshots from scripts/site.ts
+/.site

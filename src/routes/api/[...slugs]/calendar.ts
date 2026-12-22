@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect";
 import {
   CALENDAR_CACHE_TTL_SECONDS,
   describeError,
+  errorName,
   getBusySlots,
   rateLimit,
   toHttpError,
@@ -28,7 +29,7 @@ const toFailure = (error: CalendarError): Failure =>
     ? { status: 503, message: "Calendar service is not configured" }
     : (toHttpError(error) as Failure);
 
-/** Log-safe summary: tags, URLs and variable names only, never credentials. */
+/** Log-safe summary: tags, URLs (account hidden) and variable names only, never credentials or event details. */
 const describe = (error: CalendarError) =>
   error._tag === "CalendarNotConfiguredError"
     ? { _tag: error._tag, missing: error.missing }
@@ -48,9 +49,7 @@ const loadSlots = (start: Date, end: Date) =>
     ),
   ).catch((defect: unknown) => {
     // Unexpected defects (e.g. a parser crash) still end up as a 500.
-    console.error("[calendar] unexpected failure", {
-      reason: defect instanceof Error ? defect.message : String(defect),
-    });
+    console.error("[calendar] unexpected failure", { error: errorName(defect) });
     return { ok: false as const, status: 500 as const, message: "Failed to fetch calendar data" };
   });
 

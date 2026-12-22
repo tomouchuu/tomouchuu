@@ -147,16 +147,23 @@ export const toHttpError = (error: CalDavError): CalDavHttpError => {
   }
 };
 
-/** Log-safe summary of a CalDAV failure (no credentials). */
+/** An unknown error's name. Its message may quote calendar data, so it must not be logged. */
+export const errorName = (error: unknown): string => (error instanceof Error ? error.name : typeof error);
+
+/** Fastmail's CalDAV paths contain the account's email address (`/user/<address>/`). */
+const hideAccount = (text: string) => text.replace(/(\/user\/)[^/\s]+/g, "$1…");
+
+/** Log-safe summary of a CalDAV failure (no credentials or account name). */
 export const describeError = (error: CalDavError): Record<string, unknown> => {
-  const { _tag, method, url } = error;
+  const { _tag, method } = error;
+  const url = hideAccount(error.url);
   switch (error._tag) {
     case "CalDavAuthError":
       return { _tag, method, url, status: error.status };
     case "CalDavBadResponseError":
       return { _tag, method, url, status: error.status, reason: error.reason };
     case "CalDavNetworkError":
-      return { _tag, method, url, cause: String(error.cause) };
+      return { _tag, method, url, cause: hideAccount(String(error.cause)) };
     default:
       return { _tag, method, url };
   }
