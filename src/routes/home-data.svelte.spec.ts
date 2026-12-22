@@ -30,7 +30,6 @@ const contact = {
   youtube: "https://www.youtube.com/@test",
   twitch: "https://www.twitch.tv/test",
   linkedin: "https://www.linkedin.com/in/test/",
-  cv: "https://example.com/cv.pdf",
 };
 const personal: PersonalData = {
   name: "Thomas Moore",
