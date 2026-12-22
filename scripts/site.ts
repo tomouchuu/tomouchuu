@@ -9,7 +9,7 @@
  * the browser or the Worker's logs, and also if the calendar stops showing busy
  * times (a check that sees no events proves nothing).
  *
- * Start it with `node`, not `bun run`: `vite preview` never answers under Bun.
+ * Start it with `node` (22.18 or newer), not `bun run`: `vite preview` never answers under Bun.
  */
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
@@ -52,8 +52,13 @@ const listen = (server: Server) =>
     server.listen(0, "127.0.0.1", () => resolve((server.address() as AddressInfo).port)),
   );
 
-/** Ranges starting in this year make the fake Fastmail fail, with a private error body. */
-const FAILING_YEAR = "2031";
+/** Ranges starting in these years make the fake Fastmail fail in each way the Worker logs differently. */
+const FAILURES: Record<string, { status: number; logged: string }> = {
+  "2031": { status: 502, logged: "CalDavBadResponseError" }, // an error page
+  "2032": { status: 503, logged: "CalDavAuthError" }, // a rejected login
+  "2033": { status: 502, logged: "CalDavNetworkError" }, // a dropped connection
+  "2034": { status: 500, logged: "[calendar] unexpected failure" }, // a reply that is not valid XML
+};
 
 const icsDate = (ms: number) => new Date(ms).toISOString().slice(0, 10).replaceAll("-", "");
 
@@ -100,8 +105,16 @@ const fastmail = createServer((request, response) => {
   request.on("end", () => {
     reports += 1;
     const [, year, month, day] = /time-range start="(\d{4})(\d\d)(\d\d)/.exec(body) ?? [];
-    if (!year || year === FAILING_YEAR) {
-      response.writeHead(400).end(`${CANARY} error page`);
+    if (year === "2033") {
+      request.socket.destroy();
+      return;
+    }
+    if (year === "2034") {
+      response.writeHead(207).end(`<d:multistatus><d:response>${CANARY}</d:response><!-- ${CANARY}`);
+      return;
+    }
+    if (!year || year in FAILURES) {
+      response.writeHead(year === "2032" ? 401 : 400).end(`${CANARY} error page`);
       return;
     }
     const objects = calendarObjects(Date.UTC(Number(year), Number(month) - 1, Number(day)));
@@ -148,6 +161,8 @@ const startWorker = async (fastmailPort: number, attemptsLeft = 3): Promise<Work
     }
   };
 
+  stopWorker = stop;
+
   const base = `http://127.0.0.1:${port}`;
   let answer = "nothing";
   for (let attempt = 0; attempt < 60 && child.exitCode === null; attempt++) {
@@ -176,7 +191,7 @@ const checkResponses = async (base: string) => {
     "/calendar?month=2026-11",
     "/calendar/__data.json",
     "/api/calendar?start=nope&end=nope",
-    range(FAILING_YEAR),
+    ...Object.keys(FAILURES).map(range),
     range("2030"),
   ];
   const bodies = await Promise.all(
@@ -188,7 +203,7 @@ const checkResponses = async (base: string) => {
     }),
   );
   for (const { path, status } of bodies) {
-    const expected = path.includes("nope") ? 400 : path.includes(FAILING_YEAR) ? 502 : 200;
+    const expected = path.includes("nope") ? 400 : (FAILURES[/start=(\d{4})/.exec(path)?.[1] ?? ""]?.status ?? 200);
     expectThat(status === expected, `GET ${path} answered ${status}, expected ${expected}`);
   }
 
@@ -302,14 +317,15 @@ const takeShots = async (browser: Browser, base: string) => {
 };
 
 if (!existsSync(".cloudflare/output")) throw new Error("Nothing to check: run `bun run build` first");
-const worker = await startWorker(await listen(fastmail));
-const browser = await chromium.launch();
 const LIMIT_MS = 120_000;
+let stopWorker = () => {};
 setTimeout(() => {
   console.error(`Gave up after ${LIMIT_MS / 1000} s without a result: the site or the browser stopped answering. Nothing was proven.`);
-  worker.stop();
+  stopWorker();
   process.exit(1);
 }, LIMIT_MS).unref();
+const worker = await startWorker(await listen(fastmail));
+const browser = await chromium.launch();
 try {
   await checkResponses(worker.base);
   await checkInBrowser(browser, worker.base, "desktop", { width: 1280, height: 800 });
@@ -324,7 +340,9 @@ try {
 const logs = worker.output.join("");
 scan("the Worker's logs", logs);
 expectThat(reports > 0, "the Worker never asked the fake Fastmail for events");
-expectThat(logs.includes("[calendar] fetch failed"), "the Worker logged nothing for a failed fetch, so its logs were not checked");
+for (const { logged } of Object.values(FAILURES)) {
+  expectThat(logs.includes(logged), `the Worker did not log "${logged}", so that log was not checked`);
+}
 expectThat(logs.includes("[calendar] skipped"), "the Worker logged nothing for an unreadable event, so its logs were not checked");
 
 if (problems.length > 0) {
