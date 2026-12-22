@@ -72,7 +72,6 @@
     --brand: #d81e45;
     --brand-night: #ffa5b7;
   }
-  .socials.cv,
   .socials.github {
     --brand: #2a2250;
     --brand-night: #f5f1ff;
@@ -80,7 +79,6 @@
 </style>
 
 <script lang="ts">
-  import FileTextIcon from '@lucide/svelte/icons/file-text';
   import HeadphonesIcon from '@lucide/svelte/icons/headphones';
   import MailIcon from '@lucide/svelte/icons/mail';
   import MusicIcon from '@lucide/svelte/icons/music';
@@ -104,10 +102,6 @@
         title = "Find me on ListenBrainz";
         break;
 
-      case "cv":
-        title = "My CV";
-        break;
-
       case "email":
         href = `mailto:${value}`;
         title = "Email me";
@@ -122,9 +116,6 @@
 
     if (Icon === null) {
       switch (name) {
-        case "cv":
-          Icon = FileTextIcon;
-          break;
         case "email":
           Icon = MailIcon;
           break;
@@ -154,7 +145,6 @@
       class={`glass-pill inline-table rounded-full p-2.5 sm:p-3 socials ${social.name.toLowerCase()}`}
       href={social.href}
       rel="noopener noreferrer"
-      target={social.name === "cv" ? "_blank" : undefined}
       title={social.title}
     >
       {#if social.Icon}
