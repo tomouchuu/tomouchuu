@@ -1,7 +1,7 @@
 import ICAL from "ical.js";
 import { XMLParser } from "fast-xml-parser";
 import * as Effect from "effect/Effect";
-import { CalDavBadResponseError, davRequest, type CalDavError } from "./dav-request";
+import { CalDavBadResponseError, davRequest, errorName, type CalDavError } from "./dav-request";
 
 export interface TimeSlot {
   start: string; // ISO string
@@ -317,7 +317,8 @@ export function parseSlots(xmlText: string, startDate: Date, endDate: Date): Tim
           }
         }
       } catch (e) {
-        console.error("Failed to parse calendar data:", e);
+        // The parser quotes the event's text in its message, so only the error's name is logged.
+        console.error("[calendar] skipped an unreadable event", { error: errorName(e) });
       }
     }
   }

@@ -1,0 +1,335 @@
+/**
+ * Runs the BUILT Worker locally against a fake Fastmail and checks it like a visitor would.
+ *
+ *   bun run build && node scripts/site.ts           # calendar privacy check (CI runs this)
+ *   bun run build && node scripts/site.ts --shots   # the same, plus screenshots next to the approved design
+ *
+ * Privacy: every private field of the fake calendar, and the fake account, contains
+ * CANARY. The check fails if that word reaches a page, page data, an API response,
+ * the browser or the Worker's logs, and also if the calendar stops showing busy
+ * times (a check that sees no events proves nothing).
+ *
+ * Start it with `node`, not `bun run`: `vite preview` never answers under Bun.
+ */
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { chromium, type Browser, type Page } from "playwright";
+
+const CANARY = "privatecanary";
+const USERNAME = `${CANARY}@example.test`;
+const PASSWORD = `${CANARY}-password`;
+const NEEDLES = [CANARY, Buffer.from(`${USERNAME}:${PASSWORD}`).toString("base64").toLowerCase()];
+
+/** Everything a slot may contain. A new field has to be added here on purpose. */
+const SLOT_FIELDS: Record<string, (value: unknown) => boolean> = {
+  start: (value) => /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(String(value)),
+  end: (value) => /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(String(value)),
+  allDay: (value) => typeof value === "boolean",
+  startDate: (value) => /^\d{4}-\d\d-\d\d$/.test(String(value)),
+  endDate: (value) => /^\d{4}-\d\d-\d\d$/.test(String(value)),
+};
+
+const OUT = ".site";
+const PHONE = { width: 390, height: 844 };
+const DAY_MS = 86_400_000;
+
+const problems: string[] = [];
+const expectThat = (ok: boolean, problem: string) => {
+  if (!ok) problems.push(problem);
+};
+const scan = (where: string, text: string) => {
+  const haystack = text.toLowerCase();
+  for (const needle of NEEDLES) {
+    const at = haystack.indexOf(needle);
+    if (at >= 0) problems.push(`private text in ${where}: …${text.slice(Math.max(0, at - 80), at + 60).replace(/\s+/g, " ")}…`);
+  }
+};
+
+const listen = (server: Server) =>
+  new Promise<number>((resolve) =>
+    server.listen(0, "127.0.0.1", () => resolve((server.address() as AddressInfo).port)),
+  );
+
+/** Ranges starting in this year make the fake Fastmail fail, with a private error body. */
+const FAILING_YEAR = "2031";
+
+const icsDate = (ms: number) => new Date(ms).toISOString().slice(0, 10).replaceAll("-", "");
+
+/** A timed and an all-day event ten days into whatever range was asked for, and an unparseable one. */
+const calendarObjects = (rangeStart: number) => {
+  const day = rangeStart + 10 * DAY_MS;
+  const event = (times: string[]) =>
+    [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//test//EN",
+      `X-WR-CALNAME:${CANARY}`,
+      "BEGIN:VEVENT",
+      `UID:${CANARY}-uid`,
+      "DTSTAMP:20260101T000000Z",
+      ...times,
+      `SUMMARY:${CANARY} title`,
+      `LOCATION:${CANARY} place`,
+      `DESCRIPTION:${CANARY} notes`,
+      `ORGANIZER;CN=${CANARY}:mailto:${CANARY}@example.test`,
+      `ATTENDEE;CN=${CANARY}:mailto:${CANARY}@example.test`,
+      `URL:https://example.test/${CANARY}`,
+      `CATEGORIES:${CANARY}`,
+      `COMMENT:${CANARY}`,
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      "TRIGGER:-PT15M",
+      `DESCRIPTION:${CANARY} alarm`,
+      "END:VALARM",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\n");
+  return [
+    event([`DTSTART:${icsDate(day)}T090000Z`, `DTEND:${icsDate(day)}T100000Z`]),
+    event([`DTSTART;VALUE=DATE:${icsDate(day + 2 * DAY_MS)}`, `DTEND;VALUE=DATE:${icsDate(day + 3 * DAY_MS)}`]),
+    `BEGIN:VCALENDAR\nBEGIN:VEVENT\n${CANARY} line the parser rejects\nEND:VEVENT\nEND:VCALENDAR`,
+  ];
+};
+
+let reports = 0;
+const fastmail = createServer((request, response) => {
+  let body = "";
+  request.on("data", (chunk) => (body += chunk));
+  request.on("end", () => {
+    reports += 1;
+    const [, year, month, day] = /time-range start="(\d{4})(\d\d)(\d\d)/.exec(body) ?? [];
+    if (!year || year === FAILING_YEAR) {
+      response.writeHead(400).end(`${CANARY} error page`);
+      return;
+    }
+    const objects = calendarObjects(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    response.writeHead(207, { "content-type": "application/xml" }).end(
+      `<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">${objects
+        .map(
+          (ics, i) =>
+            `<d:response><d:href>/${CANARY}/${i}.ics</d:href><d:propstat><d:prop><c:calendar-data>${ics}</c:calendar-data></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`,
+        )
+        .join("")}</d:multistatus>`,
+    );
+  });
+});
+
+type Worker = { base: string; output: string[]; stop: () => void };
+
+/** Serves the build in workerd, as `vite preview` does, with the fake account's secrets. */
+const startWorker = async (fastmailPort: number, attemptsLeft = 3): Promise<Worker> => {
+  const probe = createServer();
+  const port = await listen(probe);
+  await new Promise((resolve) => probe.close(resolve));
+
+  const output: string[] = [];
+  const child = spawn(
+    process.execPath,
+    ["node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
+    {
+      detached: true, // its own process group, so stopping it also stops workerd
+      env: {
+        ...process.env,
+        FASTMAIL_USERNAME: USERNAME,
+        FASTMAIL_APP_PASSWORD: PASSWORD,
+        FASTMAIL_CALENDAR_URL: `http://127.0.0.1:${fastmailPort}/dav/calendars/user/${encodeURIComponent(USERNAME)}/default/`,
+      },
+    },
+  );
+  child.stdout.on("data", (chunk) => output.push(String(chunk)));
+  child.stderr.on("data", (chunk) => output.push(String(chunk)));
+  const stop = () => {
+    try {
+      if (child.pid) process.kill(-child.pid, "SIGTERM");
+    } catch {
+      // Already gone.
+    }
+  };
+
+  const base = `http://127.0.0.1:${port}`;
+  let answer = "nothing";
+  for (let attempt = 0; attempt < 60 && child.exitCode === null; attempt++) {
+    const response = await fetch(`${base}/calendar`, { signal: AbortSignal.timeout(5_000) }).catch(() => undefined);
+    if (response?.ok) return { base, output, stop };
+    if (response) {
+      answer = `${response.status}: ${(await response.text()).replace(/\s+/g, " ").slice(0, 400)}`;
+      break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  stop();
+  // Two previews starting together race for the same debug port, and the loser answers 500 to
+  // everything. A restart picks the next free one.
+  if (attemptsLeft > 1 && answer.includes("address already in use")) return startWorker(fastmailPort, attemptsLeft - 1);
+  throw new Error(`The preview server did not start. /calendar answered ${answer}\n${output.join("")}`);
+};
+
+const checkResponses = async (base: string) => {
+  const range = (year: string) => `/api/calendar?start=${year}-03-01T00:00:00.000Z&end=${year}-04-01T00:00:00.000Z`;
+  const paths = [
+    "/",
+    "/about",
+    "/calendar",
+    "/ja/calendar",
+    "/calendar?month=2026-11",
+    "/calendar/__data.json",
+    "/api/calendar?start=nope&end=nope",
+    range(FAILING_YEAR),
+    range("2030"),
+  ];
+  const bodies = await Promise.all(
+    paths.map(async (path) => {
+      const response = await fetch(base + path, { signal: AbortSignal.timeout(20_000) });
+      const body = await response.text();
+      scan(`GET ${path}`, `${JSON.stringify([...response.headers])}\n${body}`);
+      return { path, status: response.status, body };
+    }),
+  );
+  for (const { path, status } of bodies) {
+    const expected = path.includes("nope") ? 400 : path.includes(FAILING_YEAR) ? 502 : 200;
+    expectThat(status === expected, `GET ${path} answered ${status}, expected ${expected}`);
+  }
+
+  const last = bodies.at(-1)?.body ?? "";
+  const payload = (last.startsWith("{") ? JSON.parse(last) : {}) as Record<string, unknown>;
+  expectThat(Object.keys(payload).join() === "slots", `/api/calendar must return only "slots", got: ${Object.keys(payload)}`);
+  const slots = Array.isArray(payload.slots) ? (payload.slots as Record<string, unknown>[]) : [];
+  expectThat(slots.length === 2, `/api/calendar returned ${slots.length} slots, expected the 2 fake events`);
+  for (const [key, value] of slots.flatMap((slot) => Object.entries(slot))) {
+    expectThat(SLOT_FIELDS[key]?.(value) ?? false, `/api/calendar returned an unexpected slot field or value: ${key}`);
+  }
+};
+
+const checkInBrowser = async (browser: Browser, base: string, name: string, viewport: { width: number; height: number }) => {
+  // Reduced motion: drawing the animated backdrop without a GPU is slow.
+  const page = await browser.newPage({ viewport, reducedMotion: "reduce", locale: "en-GB", timezoneId: "Europe/London" });
+  const bodies: Promise<void>[] = [];
+  page.on("console", (message) => scan(`the ${name} browser console`, message.text()));
+  page.on("response", (response) => {
+    if (!response.url().startsWith(base)) return;
+    // A body can be gone once the page has moved on; the page's own content is scanned too.
+    bodies.push(response.text().then((text) => scan(`${response.url()} (${name})`, text), () => undefined));
+  });
+
+  await page.goto(`${base}/calendar?month=2026-11`);
+  // The page asks from 25 October, so the fake events are on 4 and 6 November.
+  const busyDay = page.getByRole("button", { name: /November 4, 2026, busy/ });
+  await busyDay.click({ timeout: 15_000 }).catch(() => problems.push(`${name}: 4 November is not shown as busy`));
+  await page
+    .getByText("9:00 AM – 10:00 AM")
+    .filter({ visible: true })
+    .waitFor({ timeout: 5_000 })
+    .catch(() => problems.push(`${name}: the busy time of 4 November is not shown`));
+  await Promise.all(bodies);
+  scan(`the rendered calendar (${name})`, await page.content());
+  await page.close();
+};
+
+type Theme = "light" | "dark";
+type Shot = { name: string; path: string; viewport: { width: number; height: number }; theme: Theme; approved?: [section: string, caption: string] };
+
+const SHOTS: Shot[] = (["light", "dark"] as const).flatMap((theme): Shot[] => {
+  const Theme = theme === "light" ? "Light" : "Dark";
+  return [
+    { name: `home-desktop-${theme}`, path: "/", viewport: { width: 1440, height: 900 }, theme, approved: ["3. Home fits", `1440×900 ${theme}`] },
+    { name: `home-phone-${theme}`, path: "/", viewport: PHONE, theme, approved: ["3. Home on a phone", `390×844 ${theme}`] },
+    { name: `about-desktop-${theme}`, path: "/about", viewport: { width: 1280, height: 800 }, theme, approved: ["About, desktop", Theme] },
+    { name: `about-phone-${theme}`, path: "/about", viewport: PHONE, theme, approved: ["About, mobile", Theme] },
+    { name: `calendar-desktop-${theme}`, path: "/calendar?month=2026-11", viewport: { width: 1280, height: 800 }, theme },
+    { name: `calendar-phone-${theme}`, path: "/calendar?month=2026-11", viewport: PHONE, theme },
+  ];
+});
+
+/** The approved screenshots live in PR #44's artifact, not in the repository. */
+const approvedImage = (() => {
+  let html: string | undefined;
+  return ([section, caption]: [string, string]): string | undefined => {
+    html ??= (
+      JSON.parse(
+        execFileSync("gh", ["api", "repos/tomouchuu/tomouchuu/pulls/44/artifacts"], {
+          encoding: "utf8",
+          maxBuffer: 64 * 1024 * 1024,
+          stdio: ["ignore", "pipe", "ignore"],
+        }),
+      ) as { body: string }[]
+    )[0].body;
+    const from = html.split("<h2>").find((part) => part.startsWith(section));
+    const figure = from?.split("<figure").find((part) => part.includes(`<figcaption>${caption}`));
+    return /src="(data:image[^"]+)"/.exec(figure ?? "")?.[1];
+  };
+})();
+
+const nowPlaying = {
+  source: "listenbrainz",
+  nowPlaying: true,
+  track: { name: "Example track" },
+  artists: [{ name: "Example artist" }],
+  album: { name: "Example album" },
+};
+
+const takeShots = async (browser: Browser, base: string) => {
+  rmSync(OUT, { recursive: true, force: true });
+  mkdirSync(OUT);
+  const take = async (sheet: Page, { name, path, viewport, theme, approved }: Shot) => {
+    const page = await browser.newPage({ viewport, colorScheme: theme, reducedMotion: "reduce", locale: "en-GB", timezoneId: "Europe/London" });
+    // Fixed data, so a difference from the approved picture is a difference in the page.
+    await page.route("**/api/nowplaying", (route) => route.fulfill({ json: nowPlaying }));
+    await page.goto(base + path, { waitUntil: "networkidle" });
+    // The stage backdrop is fixed to the window, so grow the window to the page instead of stitching.
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.setViewportSize({ width: viewport.width, height: Math.max(height, viewport.height) });
+    const image = await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
+    await page.close();
+    if (!approved) return;
+
+    const reference = approvedImage(approved);
+    if (!reference) throw new Error(`No approved picture "${approved.join(" / ")}" in PR #44's artifact`);
+    await sheet.setContent(
+      `<body style="margin:0;display:flex;gap:16px;align-items:flex-start;font:16px sans-serif">${[
+        ["Approved (#44)", reference],
+        ["Now", `data:image/png;base64,${image.toString("base64")}`],
+      ]
+        .map(([label, src]) => `<div><p>${label}: ${name}</p><img width="${viewport.width / (viewport.width > 1000 ? 2 : 1)}" src="${src}"></div>`)
+        .join("")}</body>`,
+    );
+    await sheet.screenshot({ path: `${OUT}/compare-${name}.png`, fullPage: true });
+  };
+  const sheet = await browser.newPage({ viewport: { width: 1480, height: 600 } });
+  for (const shot of SHOTS) await take(sheet, shot);
+  console.log(`Screenshots: ${OUT}/*.png; side by side with the approved design: ${OUT}/compare-*.png`);
+};
+
+if (!existsSync(".cloudflare/output")) throw new Error("Nothing to check: run `bun run build` first");
+const worker = await startWorker(await listen(fastmail));
+const browser = await chromium.launch();
+const LIMIT_MS = 120_000;
+setTimeout(() => {
+  console.error(`Gave up after ${LIMIT_MS / 1000} s without a result: the site or the browser stopped answering. Nothing was proven.`);
+  worker.stop();
+  process.exit(1);
+}, LIMIT_MS).unref();
+try {
+  await checkResponses(worker.base);
+  await checkInBrowser(browser, worker.base, "desktop", { width: 1280, height: 800 });
+  await checkInBrowser(browser, worker.base, "phone", PHONE);
+  if (process.argv.includes("--shots")) await takeShots(browser, worker.base);
+} finally {
+  await browser.close();
+  worker.stop();
+  fastmail.close();
+}
+
+const logs = worker.output.join("");
+scan("the Worker's logs", logs);
+expectThat(reports > 0, "the Worker never asked the fake Fastmail for events");
+expectThat(logs.includes("[calendar] fetch failed"), "the Worker logged nothing for a failed fetch, so its logs were not checked");
+expectThat(logs.includes("[calendar] skipped"), "the Worker logged nothing for an unreadable event, so its logs were not checked");
+
+if (problems.length > 0) {
+  console.error(`Calendar privacy check failed:\n${[...new Set(problems)].map((problem) => `- ${problem}`).join("\n")}`);
+  process.exit(1);
+}
+console.log("Calendar privacy check passed: only busy times reached the pages, page data, API, browser and logs.");
+process.exit(0);
