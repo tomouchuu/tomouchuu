@@ -126,6 +126,20 @@ describe("GET /api/calendar", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it("never logs event details or the account when an event is unreadable or Fastmail fails", async () => {
+    const broken = "BEGIN:VCALENDAR\nSecret dentist line without a separator\nEND:VCALENDAR";
+    env.FASTMAIL_CALENDAR_URL = "https://caldav.fastmail.com/dav/calendars/user/me@example.test/default/";
+    const fetchMock = stubFetch(() => new Response(multistatus(broken), { status: 207 }));
+    expect((await call()).status).toBe(200);
+    fetchMock.mockImplementation(async () => new Response("Secret error page", { status: 404 }));
+    expect((await call("start=2026-12-01T00:00:00.000Z&end=2027-01-01T00:00:00.000Z")).status).toBe(502);
+
+    const logged = JSON.stringify(vi.mocked(console.error).mock.calls.flat().map((part) => (part instanceof Error ? String(part) : part)));
+    expect(logged).toContain("ParserError");
+    expect(logged).toContain("CalDavBadResponseError");
+    expect(logged).not.toMatch(/secret|dentist|example\.test/i);
+  });
+
   it("logs the error tag but never the credentials", async () => {
     stubFetch(() => new Response("", { status: 401 }));
 

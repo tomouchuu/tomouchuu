@@ -47,7 +47,10 @@ zone switch (London, Tokyo or the viewer's own zone), kept in the URL as
   (all-day: `startDate` inclusive, `endDate` exclusive, `YYYY-MM-DD`). Only
   times and the all-day flag leave the server: no titles, descriptions,
   locations or attendees. Transparent (free) and cancelled events are dropped.
-  Logs carry error tags, URLs and status codes, never credentials.
+  Logs carry error tags, status codes and URLs with the account name hidden,
+  never credentials or error messages that could quote an event. CI proves this
+  on the built Worker with a fake Fastmail whose private fields all contain a
+  marker word: `bun run build && node scripts/site.ts` (`scripts/site.ts`).
 - **Secrets** (names only; set them as Worker secrets, never in files):
   `FASTMAIL_USERNAME`, `FASTMAIL_APP_PASSWORD` (a Fastmail app password with
   CalDAV access) and `FASTMAIL_CALENDAR_URL` (a CalDAV calendar URL, or `auto`
@@ -97,11 +100,14 @@ The SvelteKit app runs on Cloudflare Workers with Static Assets, built by
 [`cf` CLI](https://developers.cloudflare.com/cf/).
 
 ```sh
-bun run preview:local # build and serve the built Worker locally in workerd (vite preview)
+bun run build && node node_modules/vite/bin/vite.js preview # serve the built Worker locally in workerd
 bun run preview       # build and create a Worker Preview (cf previews deploy)
 bun run deploy        # build and deploy to production (cf deploy)
 bun run cf-typegen    # write binding and runtime types to .cloudflare/types
 ```
+
+Start the local preview with `node`: `.bunfig.toml` makes `bun run` use Bun, and
+`vite preview` (so `bun run preview:local` too) never answers under Bun.
 
 The Worker is configured in `cloudflare.config.ts`. `bun run build` writes the
 Cloudflare Build Output to `.cloudflare/output/`. The custom domain is

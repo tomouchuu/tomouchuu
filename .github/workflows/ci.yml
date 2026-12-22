@@ -38,3 +38,7 @@ jobs:
 
       - name: Run tests
         run: bun run test
+
+      # Node, not `bun run`: `vite preview` hangs under Bun.
+      - name: Calendar privacy (built Worker, fake Fastmail)
+        run: node scripts/site.ts

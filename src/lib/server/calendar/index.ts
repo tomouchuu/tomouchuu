@@ -7,6 +7,7 @@ export {
   CalDavNetworkError,
   CalDavTimeoutError,
   describeError,
+  errorName,
   toHttpError,
   type CalDavError,
 } from "./dav-request";
