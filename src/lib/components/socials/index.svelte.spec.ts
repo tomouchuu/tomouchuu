@@ -40,13 +40,6 @@ describe("Socials component", () => {
     await expect.element(discordLink).toBeInTheDocument();
   });
 
-  it("should render cv link", async () => {
-    render(SocialsTestWrapper);
-
-    const cvLink = page.getByRole("link", { name: /cv/i });
-    await expect.element(cvLink).toBeInTheDocument();
-  });
-
   it("should render youtube link", async () => {
     render(SocialsTestWrapper);
 
@@ -62,13 +55,6 @@ describe("Socials component", () => {
       "rel",
       "noopener noreferrer"
     );
-  });
-
-  it("should open cv in new tab", async () => {
-    render(SocialsTestWrapper);
-
-    const cvLink = page.getByRole("link", { name: /cv/i });
-    await expect.element(cvLink).toHaveAttribute("target", "_blank");
   });
 
   // #48: the home page passes `undefined` until the personal query resolves.

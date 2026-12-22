@@ -72,8 +72,6 @@ export const personal = new Elysia({
       youtube: "https://www.youtube.com/@Tomouchuu",
       twitch: "https://www.twitch.tv/tomouchuu",
       linkedin: "https://www.linkedin.com/in/thomas-moore-730226121/",
-      // Hidden until the resume is updated
-      // cv: "https://tomo.uchuu.dev/thomas-moore-resume.pdf",
     },
     work: [
       {
