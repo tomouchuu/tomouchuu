@@ -40,6 +40,7 @@ const ALLOWED_KEYS = new Set(["start", "end", "allDay", "startDate", "endDate"])
 /** Parses a REPORT body and checks every slot carries times only. */
 const parse = (xml: string, start: string, end: string): TimeSlot[] => {
   const slots = parseSlots(xml, new Date(start), new Date(end));
+  if (!slots) throw new Error("not a calendar reply");
   for (const slot of slots) {
     for (const key of Object.keys(slot)) expect(ALLOWED_KEYS).toContain(key);
   }
@@ -73,11 +74,37 @@ describe("parseSlots: REPORT XML", () => {
     ]);
   });
 
-  it("returns no slots for an empty or unexpected body", () => {
-    const range = ["2026-11-01T00:00:00Z", "2026-12-01T00:00:00Z"] as const;
-    expect(parse('<d:multistatus xmlns:d="DAV:"/>', ...range)).toEqual([]);
-    expect(parse('<d:error xmlns:d="DAV:"/>', ...range)).toEqual([]);
-    expect(parse("", ...range)).toEqual([]);
+  it.each(['<d:multistatus xmlns:d="DAV:"/>', "<multistatus></multistatus>"])("returns no slots for a reply without events: %s", (body) => {
+    expect(parse(body, "2026-11-01T00:00:00Z", "2026-12-01T00:00:00Z")).toEqual([]);
+  });
+
+  it.each([
+    ["an empty body", ""],
+    ["another XML document", '<d:error xmlns:d="DAV:"/>'],
+    ["a maintenance page", "<!doctype html><html><body><h1>Down for maintenance</h1></body></html>"],
+    ["plain text", "Service unavailable"],
+    ["events without their data", '<d:multistatus xmlns:d="DAV:"><d:response><d:href>/1.ics</d:href></d:response></d:multistatus>'],
+    [
+      "an incomplete reply",
+      report(vcalendar(vevent("ok", "DTSTART:20261110T090000Z", "DTEND:20261110T100000Z"))).replace(
+        "</d:multistatus>",
+        "<d:response><d:href>/</d:href><d:status>HTTP/1.1 507 Insufficient Storage</d:status></d:response></d:multistatus>"
+      )
+    ]
+  ])("does not read %s as a calendar without events", (_label, body) => {
+    expect(parseSlots(body, new Date("2026-11-01T00:00:00Z"), new Date("2026-12-01T00:00:00Z"))).toBeUndefined();
+  });
+
+  it("does not read a calendar as empty when every event is unreadable", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const body = report("BEGIN:VCALENDAR\nthis is not ics");
+    expect(parseSlots(body, new Date("2026-11-01T00:00:00Z"), new Date("2026-12-01T00:00:00Z"))).toBeUndefined();
+  });
+
+  it("ignores an event deleted while the server was answering", () => {
+    const gone =
+      '<d:multistatus xmlns:d="DAV:"><d:response><d:href>/1.ics</d:href><d:status>HTTP/1.1 404 Not Found</d:status></d:response></d:multistatus>';
+    expect(parse(gone, "2026-11-01T00:00:00Z", "2026-12-01T00:00:00Z")).toEqual([]);
   });
 
   it("accepts CRLF line endings and folded lines", () => {
@@ -271,6 +298,103 @@ describe("parseSlots: recurring events", () => {
       timed("2026-11-01T08:00:00.000Z", "2026-11-01T08:15:00.000Z"),
       timed("2026-11-02T08:00:00.000Z", "2026-11-02T08:15:00.000Z"),
       timed("2026-11-03T08:00:00.000Z", "2026-11-03T08:15:00.000Z")
+    ]);
+  });
+});
+
+describe("parseSlots: changed repeats", () => {
+  const november = ["2026-11-01T00:00:00Z", "2026-12-01T00:00:00Z"] as const;
+  /** Every Monday 09:00-10:00 from 2 November 2026, five of them in that month. */
+  const series = (...props: string[]) =>
+    vevent("series", "DTSTART:20261102T090000Z", "DTEND:20261102T100000Z", "RRULE:FREQ=WEEKLY", ...props);
+  const change = (repeat: string, start: string, end: string, ...props: string[]) =>
+    vevent("series", `RECURRENCE-ID${repeat}`, `DTSTART:${start}`, `DTEND:${end}`, ...props);
+  const starts = (...vevents: string[]) =>
+    parse(report(vcalendar(...vevents)), ...november).map((slot) => slot.start.slice(0, 16));
+
+  it("keeps the later repeats when one is moved past the range", () => {
+    expect(starts(series(), change(":20261109T090000Z", "20270115T090000Z", "20270115T100000Z"))).toEqual([
+      "2026-11-02T09:00",
+      "2026-11-16T09:00",
+      "2026-11-23T09:00",
+      "2026-11-30T09:00"
+    ]);
+  });
+
+  it("shows a repeat moved into the range from later", () => {
+    expect(starts(series(), change(":20261214T090000Z", "20261112T150000Z", "20261112T160000Z"))).toEqual([
+      "2026-11-02T09:00",
+      "2026-11-09T09:00",
+      "2026-11-12T15:00",
+      "2026-11-16T09:00",
+      "2026-11-23T09:00",
+      "2026-11-30T09:00"
+    ]);
+  });
+
+  it("shows an invitation to a single date of a series", () => {
+    expect(starts(change(":20261109T090000Z", "20261109T090000Z", "20261109T100000Z"))).toEqual(["2026-11-09T09:00"]);
+  });
+
+  it("shows only the busy repeat of a free series", () => {
+    const busy = change(":20261109T090000Z", "20261109T090000Z", "20261109T100000Z", "TRANSP:OPAQUE");
+    expect(starts(series("TRANSP:TRANSPARENT"), busy)).toEqual(["2026-11-09T09:00"]);
+  });
+
+  it("shows a moved repeat once when its RECURRENCE-ID has no time zone", () => {
+    const tokyo = [
+      "BEGIN:VTIMEZONE",
+      "TZID:Asia/Tokyo",
+      "BEGIN:STANDARD",
+      "DTSTART:19700101T000000",
+      "TZOFFSETFROM:+0900",
+      "TZOFFSETTO:+0900",
+      "END:STANDARD",
+      "END:VTIMEZONE"
+    ].join("\n");
+    const zoned = vevent(
+      "zoned",
+      "DTSTART;TZID=Asia/Tokyo:20261102T090000",
+      "DTEND;TZID=Asia/Tokyo:20261102T100000",
+      "RRULE:FREQ=WEEKLY;COUNT=2"
+    );
+    const moved = vevent(
+      "zoned",
+      "RECURRENCE-ID:20261109T090000",
+      "DTSTART;TZID=Asia/Tokyo:20261110T090000",
+      "DTEND;TZID=Asia/Tokyo:20261110T100000"
+    );
+    expect(starts(tokyo, zoned, moved)).toEqual(["2026-11-02T00:00", "2026-11-10T00:00"]);
+  });
+
+  it("leaves out a changed repeat that was then removed from the series", () => {
+    const removed = change(":20261109T090000Z", "20261110T090000Z", "20261110T100000Z");
+    expect(starts(series("EXDATE:20261109T090000Z"), removed)).toEqual([
+      "2026-11-02T09:00",
+      "2026-11-16T09:00",
+      "2026-11-23T09:00",
+      "2026-11-30T09:00"
+    ]);
+  });
+
+  it("follows a change to all later repeats, including one that starts earlier because of it", () => {
+    // From 23 November on, each repeat is two days earlier: 7 December's is on the 5th, 30 November's on the 28th.
+    const earlier = change(";RANGE=THISANDFUTURE:20261123T090000Z", "20261121T090000Z", "20261121T100000Z");
+    expect(starts(series(), earlier)).toEqual([
+      "2026-11-02T09:00",
+      "2026-11-09T09:00",
+      "2026-11-16T09:00",
+      "2026-11-21T09:00",
+      "2026-11-28T09:00"
+    ]);
+    const muchEarlier = change(";RANGE=THISANDFUTURE:20261123T090000Z", "20261113T090000Z", "20261113T100000Z");
+    expect(starts(series(), muchEarlier)).toEqual([
+      "2026-11-02T09:00",
+      "2026-11-09T09:00",
+      "2026-11-13T09:00",
+      "2026-11-16T09:00",
+      "2026-11-20T09:00",
+      "2026-11-27T09:00"
     ]);
   });
 });

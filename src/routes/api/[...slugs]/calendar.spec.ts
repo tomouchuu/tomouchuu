@@ -132,11 +132,24 @@ describe("GET /api/calendar", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it.each([
+    ["an empty reply", ""],
+    ["a maintenance page", "<!doctype html><html><body><h1>Down for maintenance</h1></body></html>"],
+  ])("answers 502 for %s from Fastmail, not an empty calendar", async (_label, body) => {
+    stubFetch(() => new Response(body, { status: 200 }));
+
+    const response = await call();
+
+    expect(response.status).toBe(502);
+    expect(response.headers.get("cache-control")).toBeNull();
+    expect(await response.json()).toEqual({ error: "Calendar service returned an unexpected response" });
+  });
+
   it("never logs event details or the account when an event is unreadable or Fastmail fails", async () => {
     const broken = "BEGIN:VCALENDAR\nSecret dentist line without a separator\nEND:VCALENDAR";
     env.FASTMAIL_CALENDAR_URL = "https://caldav.fastmail.com/dav/calendars/user/me@example.test/default/";
     const fetchMock = stubFetch(() => new Response(multistatus(broken), { status: 207 }));
-    expect((await call()).status).toBe(200);
+    expect((await call()).status).toBe(502);
     fetchMock.mockImplementation(async () => new Response("Secret error page", { status: 404 }));
     expect((await call("start=2026-12-01T00:00:00.000Z&end=2027-01-01T00:00:00.000Z")).status).toBe(502);
 
@@ -290,12 +303,27 @@ describe("GET /api/calendar caching", () => {
   it("serves the same range from the cache within 60 s without calling Fastmail again", async () => {
     const fetchMock = stubFetch(() => new Response(multistatus(ics), { status: 207 }));
 
-    const [first, second] = await Promise.all([call(), call()]);
-    const third = await call();
+    const first = await call();
+    const second = await call();
 
-    expect([first.status, second.status, third.status]).toEqual([200, 200, 200]);
-    expect(await third.json()).toEqual(await first.json());
+    expect([first.status, second.status]).toEqual([200, 200]);
+    expect(await second.json()).toEqual(await first.json());
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not make a request wait for another one's lookup of the same range", async () => {
+    let answerFirst = (_: Response) => {};
+    const fetchMock = stubFetch(() => new Response(multistatus(ics), { status: 207 }));
+    fetchMock.mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)));
+
+    const first = call();
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const second = await call();
+    answerFirst(new Response(multistatus(ics), { status: 207 }));
+
+    expect(second.status).toBe(200);
+    expect((await first).status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("fetches a different range separately", async () => {

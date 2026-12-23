@@ -67,6 +67,8 @@ const FAILURES: Record<string, { status: number; logged: string }> = {
   "2032": { status: 503, logged: "CalDavAuthError" }, // a rejected login
   "2033": { status: 502, logged: "CalDavNetworkError" }, // a dropped connection
   "2034": { status: 500, logged: "[calendar] unexpected failure" }, // a reply that is not valid XML
+  "2035": { status: 502, logged: "Not a calendar reply" }, // a maintenance page
+  "2036": { status: 502, logged: "Not a calendar reply" }, // an empty reply
 };
 
 const icsDate = (ms: number) => new Date(ms).toISOString().slice(0, 10).replaceAll("-", "");
@@ -122,19 +124,24 @@ const fastmail = createServer((request, response) => {
       response.writeHead(207).end(`<d:multistatus><d:response>${CANARY}</d:response><!-- ${CANARY}`);
       return;
     }
+    if (year === "2035" || year === "2036") {
+      response.writeHead(200).end(year === "2035" ? `<html><body><h1>${CANARY}</h1></body></html>` : "");
+      return;
+    }
     if (!year || year in FAILURES) {
       response.writeHead(year === "2032" ? 401 : 400).end(`${CANARY} error page`);
       return;
     }
     const objects = calendarObjects(Date.UTC(Number(year), Number(month) - 1, Number(day)));
-    response.writeHead(207, { "content-type": "application/xml" }).end(
+    const answer =
       `<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">${objects
         .map(
           (ics, i) =>
             `<d:response><d:href>/${CANARY}/${i}.ics</d:href><d:propstat><d:prop><c:calendar-data>${ics}</c:calendar-data></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`,
         )
-        .join("")}</d:multistatus>`,
-    );
+        .join("")}</d:multistatus>`;
+    // Slow in 2029, so that the requests of checkSimultaneousRequests overlap.
+    setTimeout(() => response.writeHead(207, { "content-type": "application/xml" }).end(answer), year === "2029" ? 500 : 0);
   });
 });
 
@@ -219,6 +226,9 @@ const checkResponses = async (base: string) => {
       const response = await fetch(base + path, { signal: AbortSignal.timeout(20_000) });
       const body = await response.text();
       scan(`GET ${path}`, `${JSON.stringify([...response.headers])}\n${body}`);
+      if (/^(\/ja|\/api)?\/calendar(\?|$)/.test(path)) {
+        expectThat(response.headers.get("x-frame-options") === "DENY", `GET ${path} lacks the calendar's response headers`);
+      }
       return { path, status: response.status, body };
     }),
   );
@@ -264,6 +274,19 @@ const checkSampleTimes = async (base: string, host: string) => {
     expectThat(SLOT_FIELDS[key]?.(value) ?? false, `the sample times at ${host} have an unexpected slot field or value: ${key}`);
   }
   expectThat(reports === before, `the Worker asked Fastmail for events at ${host}, where it must show sample times`);
+};
+
+/** Visitors who open the same month at the same moment must all get it. */
+const checkSimultaneousRequests = async (base: string) => {
+  const path = RANGE_2030.replaceAll("2030", "2029");
+  const statuses = await Promise.all(
+    Array.from({ length: 10 }, async () => {
+      const response = await fetch(base + path, { signal: AbortSignal.timeout(20_000) }).catch(() => undefined);
+      await response?.arrayBuffer();
+      return response?.status ?? "no answer";
+    }),
+  );
+  expectThat(statuses.every((status) => status === 200), `10 simultaneous requests for one month answered ${statuses.join(", ")}`);
 };
 
 /** The page's preview tags, read from the raw HTML as a crawler does (no scripts, no cookies unless given). */
@@ -457,6 +480,7 @@ if (isPreviewBuild) {
 const browser = await chromium.launch();
 try {
   await checkSampleTimes(worker.base, PREVIEW_HOST);
+  await checkSimultaneousRequests(worker.base);
   await checkResponses(worker.base);
   await checkPreviews(worker.base);
   await checkInBrowser(browser, worker.base, "desktop", { width: 1280, height: 800 });

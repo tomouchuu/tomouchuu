@@ -15,7 +15,8 @@
 
 {#if slots.length > 0}
   <ul class="flex flex-col gap-2">
-    {#each slots as slot (`${slot.start}|${slot.end}|${slot.allDay}`)}
+    <!-- No key: two bookings can have identical times. -->
+    {#each slots as slot}
       <li class="flex items-center justify-between gap-3 rounded-2xl border border-(--glass-border) bg-(--glass-strong) px-3.5 py-2.5">
         <span class="font-medium tabular-nums">
           {#if slot.allDay}

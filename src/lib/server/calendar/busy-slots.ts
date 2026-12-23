@@ -1,42 +1,43 @@
-import * as Cache from "effect/Cache";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import { fetchCalendarEvents, type TimeSlot } from "./caldav";
 import { CalendarNotConfiguredError, readCalendarConfig } from "./config";
 import type { CalDavError } from "./dav-request";
 import { sampleSlots } from "./sample-slots";
 import { calendarSourceFor } from "./source";
 
-/** Busy slots for one range are fetched from Fastmail at most once per this window per isolate. */
+/** How long an isolate reuses the busy slots it fetched from Fastmail for a range. */
 export const CALENDAR_CACHE_TTL_SECONDS = 60;
 /** Ranges kept per isolate; the page asks for one per visible month. */
 const CACHE_CAPACITY = 64;
 
 export type CalendarError = CalDavError | CalendarNotConfiguredError;
 
-const lookup = (key: string): Effect.Effect<TimeSlot[], CalendarError> =>
+// Finished answers only. A Worker request can't wait for another request's fetch, so requests that
+// arrive together each do their own lookup instead of sharing one.
+const cache = new Map<string, { slots: TimeSlot[]; expires: number }>();
+
+const liveSlots = (start: Date, end: Date): Effect.Effect<TimeSlot[], CalendarError> =>
   Effect.gen(function* () {
-    const [start, end] = key.split("|");
+    const key = `${start.toISOString()}|${end.toISOString()}`;
+    const cached = cache.get(key);
+    if (cached && Date.now() < cached.expires) return cached.slots;
+
     const config = yield* readCalendarConfig;
-    return yield* fetchCalendarEvents(config, new Date(start), new Date(end));
+    // A failure ends here, so it is not kept: the next request tries again.
+    const slots = yield* fetchCalendarEvents(config, start, end);
+
+    cache.delete(key); // so that a renewed range counts as the newest
+    cache.set(key, { slots, expires: Date.now() + CALENDAR_CACHE_TTL_SECONDS * 1000 });
+    for (const oldest of cache.keys()) {
+      if (cache.size <= CACHE_CAPACITY) break;
+      cache.delete(oldest);
+    }
+    return slots;
   });
-
-// Created on first use rather than at import, so nothing runs in the Worker's global scope.
-let cache: Cache.Cache<string, TimeSlot[], CalendarError> | undefined;
-
-const getCache = () =>
-  (cache ??= Effect.runSync(
-    Cache.makeWith(lookup, {
-      capacity: CACHE_CAPACITY,
-      // Only successes are kept: a timeout or bad credentials is retried on the next request.
-      timeToLive: (exit) => (Exit.isSuccess(exit) ? `${CALENDAR_CACHE_TTL_SECONDS} seconds` : 0),
-    }),
-  ));
 
 /**
  * Busy slots overlapping `[start, end)`, shared per isolate for
- * `CALENDAR_CACHE_TTL_SECONDS` (concurrent requests for the same range share
- * one Fastmail lookup). Fails with a typed `CalendarError`. The address the
+ * `CALENDAR_CACHE_TTL_SECONDS`. Fails with a typed `CalendarError`. The address the
  * request came in on decides whether they are real (`source.ts`).
  */
 export const getBusySlots = (
@@ -47,7 +48,7 @@ export const getBusySlots = (
   Effect.suspend((): Effect.Effect<TimeSlot[], CalendarError> => {
     switch (calendarSourceFor(hostname)) {
       case "live":
-        return Cache.get(getCache(), `${start.toISOString()}|${end.toISOString()}`);
+        return liveSlots(start, end);
       case "unavailable":
         return Effect.fail(new CalendarNotConfiguredError({ missing: ["CALENDAR_SOURCE"] }));
       default:
@@ -57,5 +58,5 @@ export const getBusySlots = (
 
 /** Clears the in-memory cache. Exported for tests. */
 export const clearCalendarCache = () => {
-  cache = undefined;
+  cache.clear();
 };
