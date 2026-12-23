@@ -33,6 +33,14 @@ The now-playing widget reads `/api/nowplaying`, which needs no API keys or
   `Cache-Control: public, max-age=5`. The widget polls every 10 seconds and
   stops while the tab is hidden.
 
+## Link previews
+
+`src/lib/components/social-preview` gives each public page its Open Graph tags,
+in the language of the address (`/ja/...` is Japanese). The pictures in
+`static/og/` are drawn by `node scripts/og.ts`. Wording and pictures are fixed,
+because other services keep copies: nothing live, and nothing from the calendar.
+`scripts/site.ts` fails if a page loses its tags or a picture isn't served.
+
 ## Busy/free calendar (`/calendar`)
 
 `/calendar` shows Thomas's Fastmail calendar as busy/free only (moved from
