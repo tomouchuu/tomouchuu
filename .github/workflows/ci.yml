@@ -42,3 +42,6 @@ jobs:
       # Node, not `bun run`: `vite preview` hangs under Bun.
       - name: Calendar privacy (built Worker, fake Fastmail)
         run: node scripts/site.ts
+
+      - name: Sample calendar on previews (built as a Preview)
+        run: CLOUDFLARE_PREVIEW_BUILD=true bun run build && node scripts/site.ts

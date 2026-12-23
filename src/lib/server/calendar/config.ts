@@ -7,7 +7,7 @@ import {
 } from "$app/env/private";
 import type { CalDavConfig } from "./caldav";
 
-/** The Fastmail secrets are missing or blank. Lists names only, never values. */
+/** The Fastmail secrets (or `CALENDAR_SOURCE`) are missing or blank. Lists names only, never values. */
 export class CalendarNotConfiguredError extends Data.TaggedError("CalendarNotConfiguredError")<{
   readonly missing: readonly string[];
 }> {}

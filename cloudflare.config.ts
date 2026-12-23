@@ -4,7 +4,9 @@
 // The adapter sets the entrypoint and adds the ASSETS binding itself.
 import { bindings, defineConfig } from "cf/config";
 
-export default defineConfig({
+// `cf previews deploy` builds with `isPreview: true`. `cf deploy` refuses such a build, and
+// `cf previews deploy` refuses any other.
+export default defineConfig(({ isPreview }) => ({
   worker: {
     name: "tomouchuu",
     compatibilityDate: "2026-08-07",
@@ -19,13 +21,16 @@ export default defineConfig({
     previewUrls: true,
     // Applies to production and Worker Previews alike.
     observability: { enabled: true },
-    // Secrets the /calendar page reads (Fastmail CalDAV). Names only: set the
-    // values with `cf workers secrets update <NAME>` for production and in the
-    // dashboard's Previews Base for Previews. Never put values in this file.
-    env: {
-      FASTMAIL_USERNAME: bindings.secret(),
-      FASTMAIL_APP_PASSWORD: bindings.secret(),
-      FASTMAIL_CALENDAR_URL: bindings.secret(),
-    },
+    // Previews show sample busy times on /calendar and need no secrets. Production reads
+    // Fastmail (CalDAV). Names only: set the values with `cf workers secrets update <NAME>`.
+    // Never put values in this file.
+    env: isPreview
+      ? { CALENDAR_SOURCE: bindings.text("sample") }
+      : {
+          CALENDAR_SOURCE: bindings.text("live"),
+          FASTMAIL_USERNAME: bindings.secret(),
+          FASTMAIL_APP_PASSWORD: bindings.secret(),
+          FASTMAIL_CALENDAR_URL: bindings.secret(),
+        },
   },
-});
+}));

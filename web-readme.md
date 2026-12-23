@@ -59,6 +59,14 @@ zone switch (London, Tokyo or the viewer's own zone), kept in the URL as
   never credentials or error messages that could quote an event. CI proves this
   on the built Worker with a fake Fastmail whose private fields all contain a
   marker word: `bun run build && node scripts/site.ts` (`scripts/site.ts`).
+- **Sample times on previews.** Worker Previews show made-up busy times
+  (`src/lib/server/calendar/sample-slots.ts`) and never contact Fastmail. The
+  real calendar needs both a production build (`cloudflare.config.ts` sets
+  `CALENDAR_SOURCE` to `live`, and to `sample` for `cf previews deploy`) and the
+  production address or localhost (`src/lib/server/calendar/source.ts`).
+  Anything else gets sample times, except the production address without `live`,
+  which answers `503`. To check it on a built Worker:
+  `CLOUDFLARE_PREVIEW_BUILD=true bun run build && node scripts/site.ts`.
 - **Secrets** (names only; set them as Worker secrets, never in files):
   `FASTMAIL_USERNAME`, `FASTMAIL_APP_PASSWORD` (a Fastmail app password with
   CalDAV access) and `FASTMAIL_CALENDAR_URL` (a CalDAV calendar URL, or `auto`
@@ -66,9 +74,9 @@ zone switch (London, Tokyo or the viewer's own zone), kept in the URL as
   `$app/env/private`) and as `bindings.secret()` in `cloudflare.config.ts`.
   Production: `cf workers secrets update <NAME> --worker tomouchuu --text <value>`
   for each (or `cf deploy --secrets-file <file>` with all three in a JSON or
-  `.env` file that is never committed). Previews:
-  set them under the Worker's **Settings → Variables and secrets → Previews
-  Base** in the dashboard. A Worker without them still serves every page;
+  `.env` file that is never committed). Previews don't use them: leave them out
+  of the dashboard's **Previews Base**. A production Worker without them still
+  serves every page;
   `/api/calendar` answers `503 { error: "Calendar service is not configured" }`
   and the page shows its error state.
 - **Caching.** Each Worker isolate keeps successful lookups for 60 seconds per

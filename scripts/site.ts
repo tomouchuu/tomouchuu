@@ -9,14 +9,18 @@
  * the browser or the Worker's logs, and also if the calendar stops showing busy
  * times (a check that sees no events proves nothing).
  *
- * Previews: every public page must have its Open Graph tags in the HTML the server sends, with
+ * Sample times: on a preview build (`CLOUDFLARE_PREVIEW_BUILD=true bun run build`) it checks instead
+ * that the calendar shows made-up times and never contacts Fastmail. A production build must do the
+ * same on a workers.dev address.
+ *
+ * Link previews: every public page must have its Open Graph tags in the HTML the server sends, with
  * the fixed wording and a picture that is really served. /calendar's must never vary.
  *
  * Start it with `node` (22.18 or newer), not `bun run`: `vite preview` never answers under Bun.
  */
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { createServer, type Server } from "node:http";
+import { createServer, request as httpRequest, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { chromium, type Browser, type Page } from "playwright";
 
@@ -35,6 +39,8 @@ const SLOT_FIELDS: Record<string, (value: unknown) => boolean> = {
 };
 
 const OUT = ".site";
+/** An address of the kind a Preview gets. */
+const PREVIEW_HOST = "my-branch-tomouchuu.example.workers.dev";
 const PHONE = { width: 390, height: 844 };
 const DAY_MS = 86_400_000;
 
@@ -132,6 +138,16 @@ const fastmail = createServer((request, response) => {
   });
 });
 
+/** Ends the run: lists the problems found, or says what passed. */
+function finish(...passed: string[]): never {
+  if (problems.length > 0) {
+    console.error(`Site check failed:\n${[...new Set(problems)].map((problem) => `- ${problem}`).join("\n")}`);
+    process.exit(1);
+  }
+  for (const line of passed) console.log(line);
+  process.exit(0);
+}
+
 type Worker = { base: string; output: string[]; stop: () => void };
 
 /** Serves the build in workerd, as `vite preview` does, with the fake account's secrets. */
@@ -148,6 +164,7 @@ const startWorker = async (fastmailPort: number, attemptsLeft = 3): Promise<Work
       detached: true, // its own process group, so stopping it also stops workerd
       env: {
         ...process.env,
+        __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: PREVIEW_HOST, // else Vite answers 403 before the Worker does
         FASTMAIL_USERNAME: USERNAME,
         FASTMAIL_APP_PASSWORD: PASSWORD,
         FASTMAIL_CALENDAR_URL: `http://127.0.0.1:${fastmailPort}/dav/calendars/user/${encodeURIComponent(USERNAME)}/default/`,
@@ -218,6 +235,35 @@ const checkResponses = async (base: string) => {
   for (const [key, value] of slots.flatMap((slot) => Object.entries(slot))) {
     expectThat(SLOT_FIELDS[key]?.(value) ?? false, `/api/calendar returned an unexpected slot field or value: ${key}`);
   }
+};
+
+const RANGE_2030 = "/api/calendar?start=2030-03-01T00:00:00.000Z&end=2030-04-01T00:00:00.000Z";
+
+/** Asks as a visitor to `host` would; `fetch` doesn't allow setting that header. */
+const getAs = (base: string, path: string, host: string) =>
+  new Promise<{ status: number; body: string }>((resolve, reject) => {
+    httpRequest(base + path, { headers: { host }, timeout: 20_000 }, (response) => {
+      let body = "";
+      response.on("data", (chunk) => (body += chunk));
+      response.on("end", () => resolve({ status: response.statusCode ?? 0, body }));
+    })
+      .on("error", reject)
+      .end();
+  });
+
+/** The calendar must answer with made-up times at `host`, without a single request to Fastmail. */
+const checkSampleTimes = async (base: string, host: string) => {
+  const before = reports;
+  const { status, body } = await getAs(base, RANGE_2030, host);
+  scan(`sample times at ${host}`, body);
+  const payload = (body.startsWith("{") ? JSON.parse(body) : {}) as { slots?: Record<string, unknown>[] };
+  const slots = payload.slots ?? [];
+  // The fake Fastmail has 2 events a month, the sample calendar many more.
+  expectThat(status === 200 && slots.length > 10, `GET ${RANGE_2030} at ${host} answered ${status} with ${slots.length} slots, expected the sample times`);
+  for (const [key, value] of slots.flatMap((slot) => Object.entries(slot))) {
+    expectThat(SLOT_FIELDS[key]?.(value) ?? false, `the sample times at ${host} have an unexpected slot field or value: ${key}`);
+  }
+  expectThat(reports === before, `the Worker asked Fastmail for events at ${host}, where it must show sample times`);
 };
 
 /** The page's preview tags, read from the raw HTML as a crawler does (no scripts, no cookies unless given). */
@@ -387,6 +433,8 @@ const takeShots = async (browser: Browser, base: string) => {
 };
 
 if (!existsSync(".cloudflare/output")) throw new Error("Nothing to check: run `bun run build` first");
+const { buildContext } = JSON.parse(readFileSync(".cloudflare/output/v1/config.json", "utf8")) as { buildContext?: { isPreview?: boolean } };
+const isPreviewBuild = buildContext?.isPreview === true;
 const LIMIT_MS = 120_000;
 let stopWorker = () => {};
 setTimeout(() => {
@@ -395,8 +443,20 @@ setTimeout(() => {
   process.exit(1);
 }, LIMIT_MS).unref();
 const worker = await startWorker(await listen(fastmail));
+if (isPreviewBuild) {
+  try {
+    await checkSampleTimes(worker.base, new URL(worker.base).host);
+    await checkSampleTimes(worker.base, PREVIEW_HOST);
+  } finally {
+    worker.stop();
+    fastmail.close();
+  }
+  scan("the Worker's logs", worker.output.join(""));
+  finish("Sample calendar check passed: the preview build shows made-up times and never contacts Fastmail.");
+}
 const browser = await chromium.launch();
 try {
+  await checkSampleTimes(worker.base, PREVIEW_HOST);
   await checkResponses(worker.base);
   await checkPreviews(worker.base);
   await checkInBrowser(browser, worker.base, "desktop", { width: 1280, height: 800 });
@@ -416,10 +476,7 @@ for (const { logged } of Object.values(FAILURES)) {
 }
 expectThat(logs.includes("[calendar] skipped"), "the Worker logged nothing for an unreadable event, so its logs were not checked");
 
-if (problems.length > 0) {
-  console.error(`Site check failed:\n${[...new Set(problems)].map((problem) => `- ${problem}`).join("\n")}`);
-  process.exit(1);
-}
-console.log("Preview check passed: every public page has its tags and picture.");
-console.log("Calendar privacy check passed: only busy times reached the pages, page data, API, browser and logs.");
-process.exit(0);
+finish(
+  "Preview check passed: every public page has its tags and picture.",
+  "Calendar privacy check passed: only busy times reached the pages, page data, API, browser and logs.",
+);

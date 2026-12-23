@@ -36,9 +36,9 @@ const describe = (error: CalendarError) =>
     : describeError(error);
 
 /** Busy slots for `[start, end)`, or the failure to answer with. Never rejects. */
-const loadSlots = (start: Date, end: Date) =>
+const loadSlots = (start: Date, end: Date, hostname: string) =>
   Effect.runPromise(
-    getBusySlots(start, end).pipe(
+    getBusySlots(start, end, hostname).pipe(
       Effect.map((slots) => ({ ok: true as const, slots })),
       Effect.catch((error) =>
         Effect.sync(() => {
@@ -56,6 +56,7 @@ const loadSlots = (start: Date, end: Date) =>
 /**
  * `GET /api/calendar?start&end`: Thomas's Fastmail calendar as busy/free
  * only. Each slot carries its times and the all-day flag, nothing else.
+ * Previews answer with made-up times (`source.ts`).
  */
 export const calendar = new Elysia({
   aot: false,
@@ -92,7 +93,7 @@ export const calendar = new Elysia({
         } satisfies CalendarErrorBody);
       }
 
-      const result = await loadSlots(start, end);
+      const result = await loadSlots(start, end, new URL(request.url).hostname);
       if (!result.ok) {
         return status(result.status, { error: result.message } satisfies CalendarErrorBody);
       }
