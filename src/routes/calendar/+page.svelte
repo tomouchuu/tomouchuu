@@ -17,8 +17,10 @@
     getDaysInMonth,
     getMonthRange,
     getSlotsForDay,
-    getThisMonth,
+    getVisibleDates,
+    getVisibleMonths,
     isSameDay,
+    isVisibleDay,
     LONDON,
     MONTH_PARAM,
     parseMonthQuery,
@@ -34,6 +36,8 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
 
+  const { data }: { data: { today: string } } = $props();
+
   // Switching language reloads the page, so the locale is fixed for its lifetime.
   const locale = getLocale();
 
@@ -44,7 +48,12 @@
     browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   });
 
-  const currentMonth = $derived(parseMonthQuery(page.url.searchParams.get(MONTH_PARAM)) ?? getThisMonth());
+  // A link to a month that isn't shown opens the current one.
+  const months = $derived(getVisibleMonths(getVisibleDates(data.today)));
+  const currentMonth = $derived.by(() => {
+    const asked = parseMonthQuery(page.url.searchParams.get(MONTH_PARAM));
+    return asked && asked >= months.first && asked <= months.last ? asked : months.first;
+  });
   const viewerTimezone = $derived(parseTimezoneQuery(page.url.searchParams) ?? browserZone ?? LONDON);
   const range = $derived(getMonthRange(currentMonth));
 
@@ -65,21 +74,28 @@
     if (desktop.current) drawerOpen = false;
   });
 
-  const slots = $derived(slotsQuery.data ?? []);
+  const slots = $derived(slotsQuery.data?.slots ?? []);
+  // The answer's own date, because a page left open overnight has yesterday's.
+  const visible = $derived(getVisibleDates(slotsQuery.data?.today ?? data.today));
+  const shownDate = $derived(selectedDate && isVisibleDay(selectedDate, visible, viewerTimezone) ? selectedDate : null);
 
-  const days = $derived.by((): MonthGridDay[] => {
-    const today = new Date();
-    return getDaysInMonth(currentMonth).map(({ date, isCurrentMonth }) => ({
-      date,
-      key: getDateKey(date),
-      isCurrentMonth,
-      isToday: isSameDay(date, today),
-      isSelected: selectedDate !== null && isSameDay(date, selectedDate),
-      isBusy: getSlotsForDay(slots, date, viewerTimezone).length > 0,
-    }));
-  });
+  const days = $derived(
+    getDaysInMonth(currentMonth).map(({ date, isCurrentMonth }): MonthGridDay => {
+      const key = getDateKey(date);
+      const isVisible = isVisibleDay(date, visible, viewerTimezone);
+      return {
+        date,
+        key,
+        isCurrentMonth,
+        isVisible,
+        isToday: key === visible.first,
+        isSelected: shownDate !== null && isSameDay(date, shownDate),
+        isBusy: isVisible && getSlotsForDay(slots, date, viewerTimezone).length > 0,
+      };
+    }),
+  );
 
-  const selectedSlots = $derived(selectedDate ? getSlotsForDay(slots, selectedDate, viewerTimezone) : []);
+  const selectedSlots = $derived(shownDate ? getSlotsForDay(slots, shownDate, viewerTimezone) : []);
 
   function updateCalendarUrl({
     monthDate = currentMonth,
@@ -146,8 +162,8 @@
       <Sparkle shape="star" class="absolute -right-2 -bottom-2 hidden size-5 text-idol-lilac drop-shadow-sm md:block" />
       <MonthNav
         label={formatMonthYear(currentMonth, locale)}
-        onprevious={() => showMonth(-1)}
-        onnext={() => showMonth(1)}
+        onprevious={currentMonth > months.first ? () => showMonth(-1) : undefined}
+        onnext={currentMonth < months.last ? () => showMonth(1) : undefined}
       />
 
       {#if slotsQuery.isPending}
@@ -172,9 +188,9 @@
     </section>
 
     <aside class="hidden md:block md:sticky md:top-4" aria-live="polite">
-      {#if selectedDate && slotsQuery.isSuccess}
+      {#if shownDate && slotsQuery.isSuccess}
         <div class="glass-card rounded-3xl p-5">
-          <h3 class="mb-4 text-base font-extrabold">{formatLongDate(selectedDate, locale)}</h3>
+          <h3 class="mb-4 text-base font-extrabold">{formatLongDate(shownDate, locale)}</h3>
           <DayDetails slots={selectedSlots} {locale} timeZone={viewerTimezone} />
         </div>
       {:else}
@@ -186,11 +202,11 @@
   </div>
 </main>
 
-{#if selectedDate && slotsQuery.isSuccess}
+{#if shownDate && slotsQuery.isSuccess}
   <DayDrawer
     open={drawerOpen}
-    title={formatLongDate(selectedDate, locale)}
-    label={m.calendar_availability_for({ date: formatShortDate(selectedDate, locale) })}
+    title={formatLongDate(shownDate, locale)}
+    label={m.calendar_availability_for({ date: formatShortDate(shownDate, locale) })}
     onclose={() => (drawerOpen = false)}
   >
     <DayDetails slots={selectedSlots} {locale} timeZone={viewerTimezone} />
