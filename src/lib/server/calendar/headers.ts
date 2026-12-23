@@ -1,4 +1,5 @@
 import type { Handle } from "@sveltejs/kit/hooks";
+import { deLocalizeUrl } from "#lib/paraglide/runtime.js";
 
 /**
  * Hardening for the busy/free calendar only (the page and its API). There is
@@ -11,12 +12,12 @@ export const CALENDAR_SECURITY_HEADERS = {
   "X-Frame-Options": "DENY",
 } as const;
 
-const isCalendarPath = (pathname: string) => /^\/(api\/)?calendar\/?$/.test(pathname);
+const isCalendarPath = (url: URL) => /^\/(api\/)?calendar\/?$/.test(deLocalizeUrl(url).pathname);
 
-/** Adds `CALENDAR_SECURITY_HEADERS` to `/calendar` and `/api/calendar` responses. */
+/** Adds `CALENDAR_SECURITY_HEADERS` to `/calendar` (in every language) and `/api/calendar` responses. */
 export const handleCalendarHeaders: Handle = async ({ event, resolve }) => {
   const response = await resolve(event);
-  if (isCalendarPath(event.url.pathname)) {
+  if (isCalendarPath(event.url)) {
     for (const [name, value] of Object.entries(CALENDAR_SECURITY_HEADERS)) {
       response.headers.set(name, value);
     }
