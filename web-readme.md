@@ -136,7 +136,7 @@ The Worker is configured in `cloudflare.config.ts`. `bun run build` writes the
 Cloudflare Build Output to `.cloudflare/output/`. The custom domain is
 production-only; observability applies to production and Previews.
 The `workers.dev` route (`workersDev: false`) and Preview/Version URLs
-(`previewUrls: true`) are also set there and re-applied on every `cf deploy`,
+(`previewUrls: false`) are also set there and re-applied on every `cf deploy`,
 so they override the Preview URLs toggle in the Cloudflare dashboard: change
 them in `cloudflare.config.ts`, not in the dashboard.
 
