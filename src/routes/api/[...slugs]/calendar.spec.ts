@@ -4,11 +4,15 @@ import { clearCalendarCache, clearRateLimits, MAX_REQUESTS } from "#lib/server/c
 
 // Fake Worker secrets: names as in production, made-up values.
 const env = vi.hoisted(() => ({
+  CALENDAR_SOURCE: "live" as string | undefined,
   FASTMAIL_USERNAME: "me@example.test" as string | undefined,
   FASTMAIL_APP_PASSWORD: "secret" as string | undefined,
   FASTMAIL_CALENDAR_URL: "https://caldav.fastmail.com/dav/calendars/user/me/default/" as string | undefined,
 }));
 vi.mock("$app/env/private", () => ({
+  get CALENDAR_SOURCE() {
+    return env.CALENDAR_SOURCE;
+  },
   get FASTMAIL_USERNAME() {
     return env.FASTMAIL_USERNAME;
   },
@@ -21,6 +25,7 @@ vi.mock("$app/env/private", () => ({
 }));
 
 const { app } = await import("#lib/server/api.ts");
+const { sampleSlots } = await import("#lib/server/calendar/sample-slots.ts");
 
 const ics = `BEGIN:VCALENDAR
 VERSION:2.0
@@ -52,9 +57,9 @@ const NOVEMBER = "start=2026-11-01T00:00:00.000Z&end=2026-12-01T00:00:00.000Z";
 
 let ip = 0;
 /** A fresh address per call keeps the in-memory rate limiter out of the way. */
-const call = (query = NOVEMBER, address = `10.0.0.${++ip}`) =>
+const call = (query = NOVEMBER, address = `10.0.0.${++ip}`, origin = "http://localhost") =>
   app.handle(
-    new Request(`http://localhost/api/calendar?${query}`, {
+    new Request(`${origin}/api/calendar?${query}`, {
       headers: { "cf-connecting-ip": address },
     }),
   );
@@ -67,6 +72,7 @@ const stubFetch = (respond: () => Response | Promise<Response>) => {
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
+  env.CALENDAR_SOURCE = "live";
   env.FASTMAIL_USERNAME = "me@example.test";
   env.FASTMAIL_APP_PASSWORD = "secret";
   env.FASTMAIL_CALENDAR_URL = "https://caldav.fastmail.com/dav/calendars/user/me/default/";
@@ -220,6 +226,63 @@ describe("GET /api/calendar", () => {
     for (const leak of ["Secret", "therapy", "Baker Street", "documents", "secret.example", "secret-uid", "mailto:"]) {
       expect(body).not.toContain(leak);
     }
+  });
+});
+
+describe("GET /api/calendar source", () => {
+  const PRODUCTION = "https://tomo.uchuu.dev";
+  const PREVIEW = "https://my-branch-tomouchuu.example.workers.dev";
+  const from = (origin: string) => call(NOVEMBER, undefined, origin);
+
+  // The Fastmail secrets are set in every case: only the build and the address decide.
+  it.each([
+    ["a preview build on its own address", "sample", PREVIEW],
+    ["a production build on a workers.dev address", "live", PREVIEW],
+    ["a build without the setting", undefined, PREVIEW],
+    ["a preview build run locally", "sample", "http://localhost"],
+    ["a build without the setting run locally", undefined, "http://localhost"],
+    ["an address that only looks like production", "live", "https://tomo.uchuu.dev.example.test"],
+  ])("answers %s with sample times, without calling Fastmail", async (_label, source, origin) => {
+    env.CALENDAR_SOURCE = source;
+    const fetchMock = stubFetch(() => new Response(multistatus(ics), { status: 207 }));
+
+    const response = await from(origin);
+
+    expect(response.status).toBe(200);
+    const { slots } = (await response.json()) as { slots: unknown[] };
+    expect(slots).toEqual(sampleSlots(new Date("2026-11-01T00:00:00Z"), new Date("2026-12-01T00:00:00Z")));
+    expect(slots.length).toBeGreaterThan(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("answers a production build on the production address from Fastmail", async () => {
+    const fetchMock = stubFetch(() => new Response(multistatus(ics), { status: 207 }));
+
+    const response = await from(PRODUCTION);
+
+    expect(await response.json()).toEqual({
+      slots: [{ start: "2026-11-10T09:00:00.000Z", end: "2026-11-10T10:00:00.000Z", allDay: false }],
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not serve cached Fastmail times to another address", async () => {
+    stubFetch(() => new Response(multistatus(ics), { status: 207 }));
+
+    const live = await (await from(PRODUCTION)).json();
+
+    expect(await (await from(PREVIEW)).json()).not.toEqual(live);
+  });
+
+  it.each([undefined, "sample"])("answers 503 on the production address when the setting is %s, never sample times", async (source) => {
+    env.CALENDAR_SOURCE = source;
+    const fetchMock = stubFetch(() => new Response(multistatus(ics), { status: 207 }));
+
+    const response = await from(PRODUCTION);
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "Calendar service is not configured" });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
