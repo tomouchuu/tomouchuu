@@ -9,10 +9,13 @@
  * the browser or the Worker's logs, and also if the calendar stops showing busy
  * times (a check that sees no events proves nothing).
  *
+ * Previews: every public page must have its Open Graph tags in the HTML the server sends, with
+ * the fixed wording and a picture that is really served. /calendar's must never vary.
+ *
  * Start it with `node` (22.18 or newer), not `bun run`: `vite preview` never answers under Bun.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { chromium, type Browser, type Page } from "playwright";
@@ -217,6 +220,73 @@ const checkResponses = async (base: string) => {
   }
 };
 
+/** The page's preview tags, read from the raw HTML as a crawler does (no scripts, no cookies unless given). */
+const previewTags = async (url: string, headers: Record<string, string> = {}) => {
+  const response = await fetch(url, { headers, redirect: "manual", signal: AbortSignal.timeout(20_000) });
+  const unescape = (text: string) =>
+    text.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+  const tags = [...(await response.text()).matchAll(/<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]*)"/g)];
+  return { status: response.status, tags: tags.map(([, name, content]) => [name, unescape(content)]) };
+};
+
+const checkPreviews = async (base: string) => {
+  const origin = "https://tomo.uchuu.dev";
+  const pages = [
+    { route: "+page.svelte", path: "/", name: "home" },
+    { route: "about/+page.svelte", path: "/about", name: "about" },
+    { route: "calendar/+page.svelte", path: "/calendar", name: "calendar" },
+  ];
+  const routes = readdirSync("src/routes", { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith("+page.svelte"));
+  for (const route of routes) {
+    expectThat(pages.some((page) => page.route === route), `src/routes/${route} is a new page: give it a preview and add it to checkPreviews`);
+  }
+
+  const checks = ["en", "ja"].flatMap((locale) => {
+    const words = JSON.parse(readFileSync(`messages/${locale}.json`, "utf8")) as Record<string, string>;
+    const site = `${words.thomas}@${words.uchuu}`;
+    const wording: Record<string, [title: string, description: string]> = {
+      home: [site, words.preview_home_description],
+      about: [`${words.AboutPage} | ${site}`, words.preview_about_description],
+      calendar: [`${words.calendar_title} | ${site}`, words.calendar_select_day],
+    };
+    return pages.map(async ({ path, name }) => {
+      const address = locale === "ja" ? `/ja${path}`.replace(/\/$/, "") : path;
+      const [title, description] = wording[name];
+      const picture = `/og/${name}-${locale}.jpg`;
+      const expected = JSON.stringify([
+        ["og:type", "website"],
+        ["og:url", origin + address],
+        ["og:locale", locale === "ja" ? "ja_JP" : "en_GB"],
+        ["og:title", title],
+        ["og:description", description],
+        ["og:image", origin + picture],
+        ["og:image:type", "image/jpeg"],
+        ["og:image:width", "1200"],
+        ["og:image:height", "630"],
+        ["og:image:alt", title],
+        ["twitter:card", "summary_large_image"],
+      ]);
+      const other = locale === "ja" ? "en" : "ja";
+      const requests: [string, Record<string, string>?][] = [[address], [address, { cookie: `PARAGLIDE_LOCALE=${other}` }]];
+      if (name === "calendar") requests.push([`${address}?month=2026-11&timezone=Asia/Tokyo`]);
+      await Promise.all(
+        requests.map(async ([request, headers]) => {
+          const { status, tags } = await previewTags(base + request, headers);
+          const got = JSON.stringify(tags);
+          expectThat(status === 200 && got === expected, `GET ${request} (${status}) has the wrong preview tags.\n  expected ${expected}\n  got      ${got}`);
+        }),
+      );
+
+      const response = await fetch(base + picture, { signal: AbortSignal.timeout(20_000) });
+      const bytes = Buffer.from(await response.arrayBuffer());
+      const served = response.status === 200 && response.headers.get("content-type") === "image/jpeg";
+      const file = `static${picture}`;
+      expectThat(served && existsSync(file) && bytes.equals(readFileSync(file)), `the preview picture ${picture} is not served (${response.status})`);
+    });
+  });
+  await Promise.all(checks);
+};
+
 const checkInBrowser = async (browser: Browser, base: string, name: string, viewport: { width: number; height: number }) => {
   // Reduced motion: drawing the animated backdrop without a GPU is slow.
   const page = await browser.newPage({ viewport, reducedMotion: "reduce", locale: "en-GB", timezoneId: "Europe/London" });
@@ -328,6 +398,7 @@ const worker = await startWorker(await listen(fastmail));
 const browser = await chromium.launch();
 try {
   await checkResponses(worker.base);
+  await checkPreviews(worker.base);
   await checkInBrowser(browser, worker.base, "desktop", { width: 1280, height: 800 });
   await checkInBrowser(browser, worker.base, "phone", PHONE);
   if (process.argv.includes("--shots")) await takeShots(browser, worker.base);
@@ -346,8 +417,9 @@ for (const { logged } of Object.values(FAILURES)) {
 expectThat(logs.includes("[calendar] skipped"), "the Worker logged nothing for an unreadable event, so its logs were not checked");
 
 if (problems.length > 0) {
-  console.error(`Calendar privacy check failed:\n${[...new Set(problems)].map((problem) => `- ${problem}`).join("\n")}`);
+  console.error(`Site check failed:\n${[...new Set(problems)].map((problem) => `- ${problem}`).join("\n")}`);
   process.exit(1);
 }
+console.log("Preview check passed: every public page has its tags and picture.");
 console.log("Calendar privacy check passed: only busy times reached the pages, page data, API, browser and logs.");
 process.exit(0);

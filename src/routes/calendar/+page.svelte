@@ -8,6 +8,7 @@
   import MonthGrid, { type MonthGridDay } from "#lib/components/calendar/month-grid/index.svelte";
   import MonthNav from "#lib/components/calendar/month-nav/index.svelte";
   import TimezoneSelect from "#lib/components/calendar/timezone-select/index.svelte";
+  import SocialPreview from "#lib/components/social-preview/index.svelte";
   import Sparkle from "#lib/components/sparkle/index.svelte";
   import Toggles from "#lib/components/toggles/index.svelte";
   import {
@@ -111,6 +112,8 @@
 <svelte:head>
   <title>{m.calendar_title()} | {m.thomas()}@{m.uchuu()}</title>
 </svelte:head>
+
+<SocialPreview name="calendar" />
 
 <main class="container max-w-5xl mx-auto p-5 pb-10 flex flex-col gap-4">
   <div class="flex items-center justify-between gap-3">

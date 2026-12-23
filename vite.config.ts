@@ -15,6 +15,9 @@ export default defineConfig({
       // Consult https://svelte.dev/docs/kit/integrations
       // for more information about preprocessors
       preprocess: vitePreprocess(),
+      // "*" only finds /about. Without its own file, /ja/about makes the Worker fetch
+      // /about from its own domain, which times out in production.
+      prerender: { entries: ["*", "/ja/about"] },
       adapter: process.env.VITEST === "true" ? undefined : adapter()
     }),
     paraglideVitePlugin({
