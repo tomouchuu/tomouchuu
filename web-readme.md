@@ -51,7 +51,7 @@ zone switch (London, Tokyo or the viewer's own zone), kept in the URL as
 `?month=YYYY-MM&timezone=<IANA zone>`. It is server-rendered, not prerendered.
 
 - **Privacy.** The Worker logs in to Fastmail CalDAV, runs a time-range
-  `REPORT` and returns `{ slots: [{ start, end, allDay?, startDate?, endDate? }] }`
+  `REPORT` and returns `{ slots: [{ start, end, allDay?, startDate?, endDate? }], today }`
   (all-day: `startDate` inclusive, `endDate` exclusive, `YYYY-MM-DD`). Only
   times and the all-day flag leave the server: no titles, descriptions,
   locations or attendees. Transparent (free) and cancelled events are dropped.
@@ -59,6 +59,13 @@ zone switch (London, Tokyo or the viewer's own zone), kept in the URL as
   never credentials or error messages that could quote an event. CI proves this
   on the built Worker with a fake Fastmail whose private fields all contain a
   marker word: `bun run build && node scripts/site.ts` (`scripts/site.ts`).
+- **Visible dates.** The calendar covers today, by the date in London, to the
+  same day three months ahead (`getVisibleDates` in `src/lib/calendar/dates.ts`).
+  The API returns nothing outside those dates, whatever range is asked for, and
+  cuts slots that cross either end. It also returns `today`, which the page's
+  days and month buttons follow; a link to any other month opens the current
+  one. In zones behind London the last day is left out, because its busy times
+  would be incomplete.
 - **Sample times on previews.** Worker Previews show made-up busy times
   (`src/lib/server/calendar/sample-slots.ts`) and never contact Fastmail. The
   real calendar needs both a production build (`cloudflare.config.ts` sets

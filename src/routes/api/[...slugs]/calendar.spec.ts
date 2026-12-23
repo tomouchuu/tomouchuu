@@ -71,6 +71,8 @@ const stubFetch = (respond: () => Response | Promise<Response>) => {
 };
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-01T12:00:00Z"));
   vi.spyOn(console, "error").mockImplementation(() => {});
   env.CALENDAR_SOURCE = "live";
   env.FASTMAIL_USERNAME = "me@example.test";
@@ -102,6 +104,7 @@ describe("GET /api/calendar", () => {
           allDay: false,
         },
       ],
+      today: "2026-11-01",
     });
   });
 
@@ -275,6 +278,7 @@ describe("GET /api/calendar source", () => {
 
     expect(await response.json()).toEqual({
       slots: [{ start: "2026-11-10T09:00:00.000Z", end: "2026-11-10T10:00:00.000Z", allDay: false }],
+      today: "2026-11-01",
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -297,6 +301,92 @@ describe("GET /api/calendar source", () => {
     expect(await response.json()).toEqual({ error: "Calendar service is not configured" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
+});
+
+describe("GET /api/calendar visible dates", () => {
+  const event = (uid: string, start: string, end: string) =>
+    `BEGIN:VEVENT\nUID:${uid}\nDTSTAMP:20261101T000000Z\nDTSTART${start}\nDTEND${end}\nEND:VEVENT`;
+  // Around 24 December to 24 March, the dates visible on Christmas Eve.
+  const events = [
+    event("yesterday", ":20261223T090000Z", ":20261223T100000Z"),
+    event("into-today", ":20261223T220000Z", ":20261224T020000Z"),
+    event("holiday", ";VALUE=DATE:20261220", ";VALUE=DATE:20261227"),
+    event("last-day", ":20270324T230000Z", ":20270325T030000Z"),
+    event("too-late", ":20270325T000000Z", ":20270325T010000Z"),
+    event("too-late-all-day", ";VALUE=DATE:20270325", ";VALUE=DATE:20270326"),
+  ].join("\n");
+  const busy = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//test//EN\n${events}\nEND:VCALENDAR`;
+  const ask = async (start: string, end: string, origin?: string) => {
+    const response = await call(`start=${start}T00:00:00.000Z&end=${end}T00:00:00.000Z`, undefined, origin);
+    expect(response.status).toBe(200);
+    return (await response.json()) as { slots: Record<string, unknown>[]; today: string };
+  };
+
+  beforeEach(() => vi.setSystemTime(new Date("2026-12-24T18:00:00Z")));
+
+  it("returns only what falls on them, cut at both ends, whatever range is asked for", async () => {
+    stubFetch(() => new Response(multistatus(busy), { status: 207 }));
+
+    expect(await ask("2026-12-01", "2027-01-01")).toEqual({
+      today: "2026-12-24",
+      slots: [
+        { start: "2026-12-24T00:00:00.000Z", end: "2026-12-27T00:00:00.000Z", allDay: true, startDate: "2026-12-24", endDate: "2026-12-27" },
+        { start: "2026-12-24T00:00:00.000Z", end: "2026-12-24T02:00:00.000Z", allDay: false },
+      ],
+    });
+    expect((await ask("2027-03-01", "2027-05-01")).slots).toEqual([
+      { start: "2027-03-24T23:00:00.000Z", end: "2027-03-25T00:00:00.000Z", allDay: false },
+    ]);
+  });
+
+  it.each([
+    ["past", "2026-11-01", "2026-12-24"],
+    ["far-off", "2027-03-25", "2027-05-01"],
+  ])("returns nothing for %s dates, real or sample, without calling Fastmail", async (_label, start, end) => {
+    const fetchMock = stubFetch(() => new Response(multistatus(busy), { status: 207 }));
+
+    expect((await ask(start, end)).slots).toEqual([]);
+    expect((await ask(start, end, "https://my-branch-tomouchuu.example.workers.dev")).slots).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("cuts the sample times to the same dates", async () => {
+    const { slots } = await ask("2026-12-01", "2027-01-01", "https://my-branch-tomouchuu.example.workers.dev");
+
+    expect(slots.length).toBeGreaterThan(0);
+    expect(slots.every((slot) => String(slot.start) >= "2026-12-24")).toBe(true);
+  });
+
+  it("moves on at midnight in London, and is never cached past it", async () => {
+    const early = event("early", ":20270701T100000Z", ":20270701T110000Z");
+    const late = event("late", ":20270702T100000Z", ":20270702T110000Z");
+    const summer = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//test//EN\n${early}\n${late}\nEND:VCALENDAR`;
+    stubFetch(() => new Response(multistatus(summer), { status: 207 }));
+    const july = "start=2027-07-01T00:00:00.000Z&end=2027-07-31T00:00:00.000Z";
+
+    vi.setSystemTime(new Date("2027-07-01T22:59:30.500Z")); // 23:59:30 in London
+    const before = await call(july);
+    expect(before.headers.get("cache-control")).toBe("public, max-age=29");
+    expect(await before.json()).toMatchObject({ today: "2027-07-01", slots: [{}, {}] });
+
+    vi.setSystemTime(new Date("2027-07-01T23:00:00Z"));
+    const after = await call(july);
+    expect(after.headers.get("cache-control")).toBe("public, max-age=60");
+    expect(await after.json()).toEqual({
+      today: "2027-07-02",
+      slots: [{ start: "2027-07-02T10:00:00.000Z", end: "2027-07-02T11:00:00.000Z", allDay: false }],
+    });
+  });
+});
+
+it("does not cache an answer that Fastmail finished after midnight in London", async () => {
+  vi.setSystemTime(new Date("2026-11-01T23:59:58Z"));
+  stubFetch(() => {
+    vi.setSystemTime(new Date("2026-11-02T00:00:03Z"));
+    return new Response(multistatus(ics), { status: 207 });
+  });
+
+  expect((await call()).headers.get("cache-control")).toBe("public, max-age=0");
 });
 
 describe("GET /api/calendar caching", () => {
@@ -336,7 +426,6 @@ describe("GET /api/calendar caching", () => {
   });
 
   it("fetches again once the 60 s have passed", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-05T12:00:00Z"));
     const fetchMock = stubFetch(() => new Response(multistatus(ics), { status: 207 }));
 

@@ -4,6 +4,8 @@
     /** `YYYY-MM-DD`, unique per cell. */
     key: string;
     isCurrentMonth: boolean;
+    /** Whether the calendar shows this day; the others are greyed out. */
+    isVisible: boolean;
     isToday: boolean;
     isSelected: boolean;
     isBusy: boolean;
@@ -29,11 +31,11 @@
 
   const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
-  /** Arrow keys move focus between days, like a date picker; Tab still reaches every day. */
+  /** Arrow keys move focus between days, like a date picker; Tab still reaches every day that can be chosen. */
   function handleKeydown(event: KeyboardEvent) {
     const step = STEPS[event.key];
     if (!step || !grid) return;
-    const buttons = [...grid.querySelectorAll<HTMLButtonElement>("button[data-day]")];
+    const buttons = [...grid.querySelectorAll<HTMLButtonElement>("button[data-day]:enabled")];
     const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
     const next = buttons[index + step];
     if (index === -1 || !next) return;
@@ -57,11 +59,13 @@
       data-day={day.key}
       class={cn(
         "day relative flex aspect-square cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-transparent p-1 transition-colors motion-reduce:transition-none",
-        showBusy ? "day-busy" : "hover:bg-accent",
+        showBusy ? "day-busy" : "enabled:hover:bg-accent",
+        !day.isVisible && "cursor-default opacity-40",
         day.isSelected && "border-primary",
       )}
       aria-label={showBusy ? m.calendar_day_busy({ date: label }) : label}
       aria-pressed={day.isSelected}
+      disabled={!day.isVisible}
       aria-current={day.isToday ? "date" : undefined}
       onclick={() => onselect(day.date)}
     >
