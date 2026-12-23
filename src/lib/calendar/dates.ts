@@ -24,10 +24,6 @@ export const TIMEZONE_ALIAS_PARAM = "tz";
 export const LONDON = "Europe/London";
 export const TOKYO = "Asia/Tokyo";
 
-export function getThisMonth(today = new Date()): Date {
-  return new Date(today.getFullYear(), today.getMonth(), 1);
-}
-
 export function formatMonthQuery(date: Date): string {
   const year = String(date.getFullYear()).padStart(4, "0");
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -145,6 +141,60 @@ export function getDayRange(date: Date, timeZone: string): { start: Date; end: D
   return {
     start: zonedTimeToUtc(year, month, day, 0, 0, 0, 0, timeZone),
     end: zonedTimeToUtc(year, month, day + 1, 0, 0, 0, 0, timeZone),
+  };
+}
+
+/** The calendar shows today to this many months ahead. */
+const MONTHS_AHEAD = 3;
+
+/** Today's date in London (`YYYY-MM-DD`), wherever the server or the viewer is. */
+export function getLondonToday(now = new Date()): string {
+  const { year, month, day } = getTimeZoneParts(now, LONDON);
+  return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
+}
+
+/** The dates the calendar shows, whole days in London. */
+export interface VisibleDates {
+  /** `YYYY-MM-DD`: today. */
+  first: string;
+  /** `YYYY-MM-DD`: the day after the last one shown. */
+  until: string;
+  /** Midnight in London at the start of `first`. */
+  start: Date;
+  /** Midnight in London at the start of `until`. */
+  end: Date;
+}
+
+/** Today to the same day three months on (or that month's last day, if it is shorter), both included. */
+export function getVisibleDates(today: string): VisibleDates {
+  const [year, month, day] = today.split("-").map(Number);
+  const lastOfMonth = new Date(Date.UTC(year, month + MONTHS_AHEAD, 0)).getUTCDate();
+  const lastDay = Math.min(day, lastOfMonth);
+  return {
+    first: today,
+    until: new Date(Date.UTC(year, month - 1 + MONTHS_AHEAD, lastDay + 1)).toISOString().slice(0, 10),
+    start: zonedTimeToUtc(year, month, day, 0, 0, 0, 0, LONDON),
+    end: zonedTimeToUtc(year, month + MONTHS_AHEAD, lastDay + 1, 0, 0, 0, 0, LONDON),
+  };
+}
+
+/**
+ * Whether a calendar day is one the calendar shows. In zones behind London the
+ * last day ends after `end`, so its busy times would be incomplete: it is left out.
+ */
+export function isVisibleDay(date: Date, visible: VisibleDates, timeZone: string): boolean {
+  const key = getDateKey(date);
+  return key >= visible.first && key < visible.until && getDayRange(date, timeZone).end <= visible.end;
+}
+
+/** The first and last months with a visible day. */
+export function getVisibleMonths(visible: VisibleDates): { first: Date; last: Date } {
+  const [firstYear, firstMonth] = visible.first.split("-").map(Number);
+  const [year, month, day] = visible.until.split("-").map(Number);
+  const last = new Date(year, month - 1, day - 1);
+  return {
+    first: new Date(firstYear, firstMonth - 1, 1),
+    last: new Date(last.getFullYear(), last.getMonth(), 1),
   };
 }
 

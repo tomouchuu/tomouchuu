@@ -1,5 +1,6 @@
 import { Elysia, t } from "elysia";
 import * as Effect from "effect/Effect";
+import { getLondonToday, getVisibleDates } from "#lib/calendar/dates.ts";
 import {
   CALENDAR_CACHE_TTL_SECONDS,
   describeError,
@@ -17,7 +18,11 @@ export type { TimeSlot };
 export const MAX_RANGE_DAYS = 100;
 const DAY_MS = 86_400_000;
 const CALENDAR_PATH = /\/calendar\/?$/;
-const CACHE_CONTROL = `public, max-age=${CALENDAR_CACHE_TTL_SECONDS}`;
+/** Seconds until the visible dates move on: midnight in London, at the end of `today`. */
+const secondsLeft = (today: string) => {
+  const tomorrow = new Date(Date.parse(today) + DAY_MS).toISOString().slice(0, 10);
+  return Math.max(0, Math.floor((getVisibleDates(tomorrow).start.getTime() - Date.now()) / 1000));
+};
 
 export type CalendarErrorBody = { error: string };
 
@@ -36,9 +41,9 @@ const describe = (error: CalendarError) =>
     : describeError(error);
 
 /** Busy slots for `[start, end)`, or the failure to answer with. Never rejects. */
-const loadSlots = (start: Date, end: Date, hostname: string) =>
+const loadSlots = (start: Date, end: Date, hostname: string, today: string) =>
   Effect.runPromise(
-    getBusySlots(start, end, hostname).pipe(
+    getBusySlots(start, end, hostname, today).pipe(
       Effect.map((slots) => ({ ok: true as const, slots })),
       Effect.catch((error) =>
         Effect.sync(() => {
@@ -56,6 +61,8 @@ const loadSlots = (start: Date, end: Date, hostname: string) =>
 /**
  * `GET /api/calendar?start&end`: Thomas's Fastmail calendar as busy/free
  * only. Each slot carries its times and the all-day flag, nothing else.
+ * It covers today (the date in London, returned as `today`) to three months
+ * ahead, whatever range is asked for.
  * Previews answer with made-up times (`source.ts`).
  */
 export const calendar = new Elysia({
@@ -93,13 +100,15 @@ export const calendar = new Elysia({
         } satisfies CalendarErrorBody);
       }
 
-      const result = await loadSlots(start, end, new URL(request.url).hostname);
+      const today = getLondonToday();
+      const result = await loadSlots(start, end, new URL(request.url).hostname, today);
       if (!result.ok) {
         return status(result.status, { error: result.message } satisfies CalendarErrorBody);
       }
 
-      set.headers["cache-control"] = CACHE_CONTROL;
-      return { slots: result.slots };
+      const maxAge = Math.min(CALENDAR_CACHE_TTL_SECONDS, secondsLeft(today));
+      set.headers["cache-control"] = `public, max-age=${maxAge}`;
+      return { slots: result.slots, today };
     },
     {
       query: t.Object({
