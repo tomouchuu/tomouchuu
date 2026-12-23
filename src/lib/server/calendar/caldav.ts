@@ -199,23 +199,33 @@ export const fetchCalendarEvents = Effect.fnUntraced(function* (
     body: queryBody
   });
 
-  return parseSlots(xmlText, startDate, endDate);
+  const slots = parseSlots(xmlText, startDate, endDate);
+  if (!slots) {
+    return yield* new CalDavBadResponseError({
+      method: "REPORT",
+      url: calendarUrl,
+      reason: "Not a calendar reply"
+    });
+  }
+  return slots;
 });
 
 /**
  * Turns a CalDAV REPORT multistatus body into busy slots overlapping the range.
  * Pure and synchronous; only times leave this function, never event details.
+ * Returns `undefined`, not "no busy times", when the body is not a calendar
+ * reply (empty, or a maintenance page), is incomplete, or has no readable event.
  */
-export function parseSlots(xmlText: string, startDate: Date, endDate: Date): TimeSlot[] {
+export function parseSlots(xmlText: string, startDate: Date, endDate: Date): TimeSlot[] | undefined {
   const doc = parseXml(xmlText);
+  if (typeof doc !== "object" || doc === null || !("multistatus" in doc)) return undefined;
 
-  const multistatus = doc.multistatus;
-  if (!multistatus) return [];
-
-  const responseElements = multistatus.response;
-  if (!responseElements) return [];
-
-  const responses = Array.isArray(responseElements) ? responseElements : [responseElements];
+  const responseElements = doc.multistatus?.response ?? [];
+  const listed = Array.isArray(responseElements) ? responseElements : [responseElements];
+  // 507: the server left events out of the reply (RFC 4791, 7.8).
+  if (listed.some((res) => / 507\b/.test(String(res.status)))) return undefined;
+  // 404: an event deleted while the server was answering.
+  const responses = listed.filter((res) => !/ 404\b/.test(String(res.status)));
   const slots: TimeSlot[] = [];
   const rangeStartMs = startDate.getTime();
   const rangeEndMs = endDate.getTime();
@@ -255,6 +265,49 @@ export function parseSlots(xmlText: string, startDate: Date, endDate: Date): Tim
     });
   };
 
+  const instant = (time: ICAL.Time) => time.toJSDate().getTime();
+
+  /** Adds an event, or every repeat of it except the ones in `overrides`, which are added on their own. */
+  const addSeries = (vevent: ICAL.Component, overrides: ICAL.Component[]) => {
+    const event = new ICAL.Event(vevent, { exceptions: overrides });
+    const overridden = new Set(
+      overrides.map((override) => instant(override.getFirstPropertyValue("recurrence-id") as ICAL.Time))
+    );
+
+    if (!event.isRecurring()) {
+      if (isBusyComponent(vevent) && !overridden.has(instant(event.startDate))) {
+        addSlot(event.startDate, event.endDate);
+      }
+      return;
+    }
+
+    // An override can also change every later repeat (RANGE=THISANDFUTURE), so a repeat due after
+    // the range can start this much earlier, inside it.
+    const lasting = overrides.map((override) => new ICAL.Event(override)).filter((override) => override.modifiesFuture());
+    if (!isBusyComponent(vevent) && lasting.length === 0) return;
+    const earliest = Math.max(0, ...lasting.map(({ recurrenceId, startDate }) => instant(recurrenceId) - instant(startDate)));
+
+    const iterator = event.iterator();
+    let iterations = 0;
+    for (let repeat = iterator.next(); repeat; repeat = iterator.next()) {
+      if (instant(repeat) >= rangeEndMs + earliest) break;
+
+      // The text matches too when the override's RECURRENCE-ID leaves out the time zone.
+      if (!overridden.has(instant(repeat)) && !(repeat.toString() in event.exceptions)) {
+        const details = event.getOccurrenceDetails(repeat);
+        if (isBusyComponent(details.item.component)) addSlot(details.startDate, details.endDate);
+      }
+
+      iterations += 1;
+      if (iterations > 10000) {
+        console.warn("Stopped expanding recurring event after 10000 occurrences");
+        break;
+      }
+    }
+  };
+
+  let readable = responses.length === 0;
+
   for (const res of responses) {
     const propstat = res.propstat;
     if (!propstat) continue;
@@ -278,44 +331,29 @@ export function parseSlots(xmlText: string, startDate: Date, endDate: Date): Tim
         const comp = new ICAL.Component(jcal);
         const vevents = comp.getAllSubcomponents("vevent");
 
+        const isOverride = (vevent: ICAL.Component) => vevent.hasProperty("recurrence-id");
+        const uidOf = (vevent: ICAL.Component) => String(vevent.getFirstPropertyValue("uid") ?? "");
+        const overrides = vevents.filter(isOverride);
+        const removed = new Set<string>();
+
         for (const vevent of vevents) {
-          const event = new ICAL.Event(vevent);
-
-          // Skip if the event is transparent (free) or cancelled.
-          if (!isBusyComponent(vevent)) continue;
-
-          // Recurrence exceptions are handled via their parent recurring event.
-          if (event.isRecurrenceException()) continue;
-
-          if (!event.isRecurring()) {
-            addSlot(event.startDate, event.endDate);
-            continue;
-          }
-
-          const iterator = event.iterator();
-          let occurrence = iterator.next();
-          let iterations = 0;
-
-          while (occurrence) {
-            const details = event.getOccurrenceDetails(occurrence);
-            const occurrenceStartMs = details.startDate.toJSDate().getTime();
-
-            if (occurrenceStartMs >= rangeEndMs) break;
-            if (!isBusyComponent(details.item.component)) {
-              occurrence = iterator.next();
-              continue;
-            }
-
-            addSlot(details.startDate, details.endDate);
-            occurrence = iterator.next();
-
-            iterations += 1;
-            if (iterations > 10000) {
-              console.warn("Stopped expanding recurring event after 10000 occurrences");
-              break;
-            }
+          if (isOverride(vevent)) continue;
+          const uid = uidOf(vevent);
+          addSeries(vevent, overrides.filter((override) => uidOf(override) === uid));
+          for (const time of vevent.getAllProperties("exdate").flatMap((exdate) => exdate.getValues())) {
+            removed.add(`${uid}|${instant(time as ICAL.Time)}`);
           }
         }
+
+        // A changed repeat is an event of its own: it can be moved in or out of the range, be busy
+        // in a free series, or be the only repeat this calendar was invited to.
+        for (const override of overrides) {
+          const repeat = instant(override.getFirstPropertyValue("recurrence-id") as ICAL.Time);
+          if (!isBusyComponent(override) || removed.has(`${uidOf(override)}|${repeat}`)) continue;
+          const event = new ICAL.Event(override);
+          addSlot(event.startDate, event.endDate);
+        }
+        readable = true;
       } catch (e) {
         // The parser quotes the event's text in its message, so only the error's name is logged.
         console.error("[calendar] skipped an unreadable event", { error: errorName(e) });
@@ -323,5 +361,6 @@ export function parseSlots(xmlText: string, startDate: Date, endDate: Date): Tim
     }
   }
 
+  if (!readable) return undefined;
   return slots.sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
 }

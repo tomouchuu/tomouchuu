@@ -14,7 +14,7 @@ const CALENDAR_HEADERS = {
 };
 
 describe("handleCalendarHeaders", () => {
-  it.each(["/calendar", "/calendar/", "/api/calendar"])("hardens %s", async (path) => {
+  it.each(["/calendar", "/calendar/", "/ja/calendar", "/ja/calendar/", "/api/calendar"])("hardens %s", async (path) => {
     const response = await respond(path);
 
     for (const [name, value] of Object.entries(CALENDAR_HEADERS)) {
@@ -22,7 +22,7 @@ describe("handleCalendarHeaders", () => {
     }
   });
 
-  it.each(["/", "/about", "/api/nowplaying", "/calendars"])("leaves %s alone (no site-wide headers)", async (path) => {
+  it.each(["/", "/about", "/ja", "/ja/about", "/api/nowplaying", "/calendars", "/ja/calendars"])("leaves %s alone (no site-wide headers)", async (path) => {
     const response = await respond(path);
 
     for (const name of Object.keys(CALENDAR_HEADERS)) {
