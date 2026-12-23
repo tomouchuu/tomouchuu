@@ -3,6 +3,7 @@
   import * as Breadcrumb from "#lib/components/ui/breadcrumb/index.js";
   import { Avatar, AvatarFallback, AvatarImage } from "#lib/components/ui/avatar/index.js";
   import { m } from "#lib/paraglide/messages.js";
+  import SocialPreview from "#lib/components/social-preview/index.svelte";
   import Sparkle from "#lib/components/sparkle/index.svelte";
   import Timeline from "#lib/components/about/timeline/index.svelte";
   import Toggles from '#lib/components/toggles/index.svelte';
@@ -24,6 +25,8 @@
 <svelte:head>
   <title>{m.AboutPage()} | {m.thomas()}@{m.uchuu()}</title>
 </svelte:head>
+
+<SocialPreview name="about" />
 
 <main class="container max-w-5xl mx-auto p-5 pb-10 flex flex-col gap-4">
   <div class="flex items-center justify-between">

@@ -4,6 +4,7 @@
   import { m } from '#lib/paraglide/messages.js';
 
   import NowPlaying from "#lib/components/homepage/now-playing/index.svelte";
+  import SocialPreview from "#lib/components/social-preview/index.svelte";
   import Socials from "#lib/components/socials/index.svelte";
   import Sparkle from "#lib/components/sparkle/index.svelte";
   import Status from "#lib/components/homepage/status/index.svelte";
@@ -31,6 +32,8 @@
 <svelte:head>
   <title>{m.thomas()}@{m.uchuu()}</title>
 </svelte:head>
+
+<SocialPreview name="home" />
 
 <div class="container max-w-5xl mx-auto p-5 pb-0 flex flex-col gap-4">
   <div class="flex items-center justify-between">
