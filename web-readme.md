@@ -80,16 +80,17 @@ zone switch (London, Tokyo or the viewer's own zone), kept in the URL as
   `/api/calendar` answers `503 { error: "Calendar service is not configured" }`
   and the page shows its error state.
 - **Caching.** Each Worker isolate keeps successful lookups for 60 seconds per
-  range (failures are not cached), and responses carry
+  range (failures are not cached). Simultaneous requests each do their own
+  lookup, because Workers can't share one between requests. Responses carry
   `Cache-Control: public, max-age=60`.
 - **Rate limiting.** 60 requests a minute per client IP (`cf-connecting-ip`),
   answered with `429` and `Retry-After`. The counts live in memory per isolate,
   so the limit is best-effort.
 - **Errors.** Bad or missing `start`/`end`, an end before the start or a range
   over 100 days: `400`. Fastmail rejecting the credentials: `503`; unreachable
-  or an unexpected answer: `502`; over 8 seconds (retries included): `504`.
+  or an unexpected answer (such as a maintenance page or an empty reply): `502`; over 8 seconds (retries included): `504`.
   Every error body is `{ error }`.
-- **Headers.** `/calendar` and `/api/calendar` get `X-Content-Type-Options:
+- **Headers.** `/calendar` (also `/ja/calendar`) and `/api/calendar` get `X-Content-Type-Options:
   nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and
   `X-Frame-Options: DENY` (`src/lib/server/calendar/headers.ts`). There is no
   site-wide CSP on purpose: it could break artwork, fonts or other pages.
@@ -100,8 +101,7 @@ The calendar's server code (`src/lib/server/calendar/`) is written with
 [Effect](https://effect.website) 4: tagged errors (`Data.TaggedError`) for
 timeouts, rejected credentials, network failures and bad responses; each
 CalDAV request retries transient failures twice with exponential backoff
-(200 ms, 400 ms) inside an 8 second timeout that aborts the in-flight fetch;
-the per-range cache is an Effect `Cache`. The Elysia route runs it with
+(200 ms, 400 ms) inside an 8 second timeout that aborts the in-flight fetch. The Elysia route runs it with
 `Effect.runPromise` and maps the tagged errors to HTTP statuses.
 
 Import Effect **by subpath only** (`import * as Effect from "effect/Effect"`),
