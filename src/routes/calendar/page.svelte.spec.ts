@@ -42,7 +42,7 @@ const stubCalendarApi = (respond: () => Response) => {
   return fetchMock;
 };
 
-const ok = () => Response.json({ slots });
+const ok = () => Response.json({ slots, today: "2026-11-10" });
 
 const day = (name: string | RegExp) => page.getByRole("button", { name });
 
@@ -123,6 +123,56 @@ describe("/calendar/+page.svelte", () => {
 
     expect(mockPage.url.searchParams.get("month")).toBe("2026-12");
     await expect.element(page.getByRole("heading", { level: 2, name: "December 2026" })).toBeInTheDocument();
+  });
+
+  it("greys out the days before today and marks today", async () => {
+    stubCalendarApi(ok);
+    render(CalendarPage);
+
+    await expect.element(day("Monday, November 9, 2026")).toBeDisabled();
+    await expect.element(day("Tuesday, November 10, 2026, busy")).toBeEnabled();
+    await expect.element(day("Tuesday, November 10, 2026, busy")).toHaveAttribute("aria-current", "date");
+  });
+
+  it("stops at the current month and three months ahead", async () => {
+    setMockUrl("/calendar?month=2027-01");
+    stubCalendarApi(ok);
+    render(CalendarPage);
+    const previous = page.getByRole("button", { name: "Previous month" });
+    const next = page.getByRole("button", { name: "Next month" });
+
+    await next.click();
+    await expect.element(page.getByRole("heading", { level: 2, name: "February 2027" })).toBeInTheDocument();
+    await expect.element(next).toHaveAttribute("aria-disabled", "true");
+    await expect.element(day("Wednesday, February 10, 2027")).toBeEnabled();
+    await expect.element(day("Thursday, February 11, 2027")).toBeDisabled();
+    (next.element() as HTMLButtonElement).click();
+    expect(mockPage.url.searchParams.get("month")).toBe("2027-02");
+
+    for (const month of ["January 2027", "December 2026", "November 2026"]) {
+      await previous.click();
+      await expect.element(page.getByRole("heading", { level: 2, name: month })).toBeInTheDocument();
+    }
+    await expect.element(previous).toHaveAttribute("aria-disabled", "true");
+    await expect.element(next).toHaveAttribute("aria-disabled", "false");
+  });
+
+  it.each(["2026-10", "2020-01", "2027-03", "9999-12"])("opens the current month for a link to %s", async (month) => {
+    setMockUrl(`/calendar?month=${month}`);
+    const fetchMock = stubCalendarApi(ok);
+    render(CalendarPage);
+
+    await expect.element(page.getByRole("heading", { level: 2, name: "November 2026" })).toBeInTheDocument();
+    await expect.element(day("Tuesday, November 10, 2026, busy")).toBeInTheDocument();
+    expect(String(fetchMock.mock.calls[0][0])).toContain("start=2026-10-25");
+  });
+
+  it("follows the date of the answer when the page was left open overnight", async () => {
+    stubCalendarApi(() => Response.json({ slots, today: "2026-11-11" }));
+    render(CalendarPage);
+
+    await expect.element(day("Tuesday, November 10, 2026")).toBeDisabled();
+    await expect.element(day("Wednesday, November 11, 2026")).toHaveAttribute("aria-current", "date");
   });
 
   it("opens the day in a drawer on a phone", async () => {

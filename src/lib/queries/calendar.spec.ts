@@ -16,9 +16,9 @@ describe("fetchCalendarSlots", () => {
 
   it("asks for the range and returns the slots", async () => {
     const slots = [{ start: "2026-11-10T09:00:00.000Z", end: "2026-11-10T10:00:00.000Z", allDay: false }];
-    calendarGet.mockResolvedValue({ data: { slots }, error: null });
+    calendarGet.mockResolvedValue({ data: { slots, today: "2026-11-01" }, error: null });
 
-    await expect(fetchCalendarSlots(range)).resolves.toEqual(slots);
+    await expect(fetchCalendarSlots(range)).resolves.toEqual({ slots, today: "2026-11-01" });
     expect(calendarGet).toHaveBeenCalledWith({ query: range });
   });
 
@@ -34,19 +34,23 @@ describe("fetchCalendarSlots", () => {
             endDate: new Date("2026-11-13"),
           },
         ],
+        today: new Date("2026-11-01"),
       },
       error: null,
     });
 
-    await expect(fetchCalendarSlots(range)).resolves.toEqual([
-      {
-        start: "2026-11-12T00:00:00.000Z",
-        end: "2026-11-13T00:00:00.000Z",
-        allDay: true,
-        startDate: "2026-11-12",
-        endDate: "2026-11-13",
-      },
-    ]);
+    await expect(fetchCalendarSlots(range)).resolves.toEqual({
+      slots: [
+        {
+          start: "2026-11-12T00:00:00.000Z",
+          end: "2026-11-13T00:00:00.000Z",
+          allDay: true,
+          startDate: "2026-11-12",
+          endDate: "2026-11-13",
+        },
+      ],
+      today: "2026-11-01",
+    });
   });
 
   it("checks error before data and throws the server's reason", async () => {

@@ -37,12 +37,15 @@ const errorMessageOf = (value: unknown): string | undefined =>
     ? value.error
     : undefined;
 
+/** The busy slots, and the date in London (`YYYY-MM-DD`) that the visible dates count from. */
+export type CalendarSlots = { slots: TimeSlot[]; today: string };
+
 /** Loads the busy slots overlapping `[start, end)` (ISO strings). Throws `CalendarLoadError`. */
 export async function fetchCalendarSlots(
   range: { start: string; end: string },
   baseUrl?: string,
   fetcher?: typeof globalThis.fetch,
-): Promise<TimeSlot[]> {
+): Promise<CalendarSlots> {
   const app = getApp(baseUrl, fetcher);
   const resp = await app.api.calendar.get({ query: range });
 
@@ -58,5 +61,5 @@ export async function fetchCalendarSlots(
     throw new CalendarLoadError(500, "Failed to fetch calendar data");
   }
 
-  return resp.data.slots.map(normaliseSlot);
+  return { slots: resp.data.slots.map(normaliseSlot), today: String(dateOnlyOf(resp.data.today)) };
 }

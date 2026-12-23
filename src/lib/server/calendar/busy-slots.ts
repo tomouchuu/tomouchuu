@@ -1,9 +1,11 @@
 import * as Effect from "effect/Effect";
+import { getVisibleDates } from "#lib/calendar/dates.ts";
 import { fetchCalendarEvents, type TimeSlot } from "./caldav";
 import { CalendarNotConfiguredError, readCalendarConfig } from "./config";
 import type { CalDavError } from "./dav-request";
 import { sampleSlots } from "./sample-slots";
 import { calendarSourceFor } from "./source";
+import { visibleSlots } from "./visible-slots";
 
 /** How long an isolate reuses the busy slots it fetched from Fastmail for a range. */
 export const CALENDAR_CACHE_TTL_SECONDS = 60;
@@ -38,22 +40,28 @@ const liveSlots = (start: Date, end: Date): Effect.Effect<TimeSlot[], CalendarEr
 /**
  * Busy slots overlapping `[start, end)`, shared per isolate for
  * `CALENDAR_CACHE_TTL_SECONDS`. Fails with a typed `CalendarError`. The address the
- * request came in on decides whether they are real (`source.ts`).
+ * request came in on decides whether they are real (`source.ts`). Nothing
+ * outside the dates visible on `today` (London, `YYYY-MM-DD`) is returned.
  */
 export const getBusySlots = (
   start: Date,
   end: Date,
   hostname: string,
+  today: string,
 ): Effect.Effect<TimeSlot[], CalendarError> =>
   Effect.suspend((): Effect.Effect<TimeSlot[], CalendarError> => {
-    switch (calendarSourceFor(hostname)) {
-      case "live":
-        return liveSlots(start, end);
-      case "unavailable":
-        return Effect.fail(new CalendarNotConfiguredError({ missing: ["CALENDAR_SOURCE"] }));
-      default:
-        return Effect.succeed(sampleSlots(start, end));
+    const source = calendarSourceFor(hostname);
+    if (source === "unavailable") {
+      return Effect.fail(new CalendarNotConfiguredError({ missing: ["CALENDAR_SOURCE"] }));
     }
+
+    const visible = getVisibleDates(today);
+    const from = start > visible.start ? start : visible.start;
+    const to = end < visible.end ? end : visible.end;
+    if (from >= to) return Effect.succeed([]);
+
+    const slots = source === "live" ? liveSlots(from, to) : Effect.succeed(sampleSlots(from, to));
+    return slots.pipe(Effect.map((found) => visibleSlots(found, visible)));
   });
 
 /** Clears the in-memory cache. Exported for tests. */
