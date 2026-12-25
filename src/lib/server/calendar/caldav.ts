@@ -2,6 +2,7 @@ import ICAL from "ical.js";
 import { XMLParser } from "fast-xml-parser";
 import * as Effect from "effect/Effect";
 import { CalDavBadResponseError, davRequest, errorName, type CalDavError } from "./dav-request";
+import { fillInZones } from "./zones";
 
 export interface TimeSlot {
   start: string; // ISO string
@@ -178,6 +179,10 @@ export const fetchCalendarEvents = Effect.fnUntraced(function* (
   const auth = getBasicAuth(config.username, config.password);
   const calendarUrl = yield* discoverCalendarUrl(config, auth);
 
+  // The server may read a time without a zone as UTC, an hour after the real one in British Summer
+  // Time, so ask for an hour more. `parseSlots` drops what is outside the range.
+  const queryEnd = new Date(endDate.getTime() + 3_600_000);
+
   // Format dates for CalDAV query (UTC format)
   const formatDavDate = (date: Date) => {
     return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
@@ -192,7 +197,7 @@ export const fetchCalendarEvents = Effect.fnUntraced(function* (
   <C:filter>
     <C:comp-filter name="VCALENDAR">
       <C:comp-filter name="VEVENT">
-        <C:time-range start="${formatDavDate(startDate)}" end="${formatDavDate(endDate)}"/>
+        <C:time-range start="${formatDavDate(startDate)}" end="${formatDavDate(queryEnd)}"/>
       </C:comp-filter>
     </C:comp-filter>
   </C:filter>
@@ -344,6 +349,7 @@ export function parseSlots(
         const jcal = ICAL.parse(calendarData);
         const comp = new ICAL.Component(jcal);
         const vevents = comp.getAllSubcomponents("vevent");
+        vevents.forEach(fillInZones);
 
         const isOverride = (vevent: ICAL.Component) => vevent.hasProperty("recurrence-id");
         const uidOf = (vevent: ICAL.Component) => String(vevent.getFirstPropertyValue("uid") ?? "");
