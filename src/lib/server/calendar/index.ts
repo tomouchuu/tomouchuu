@@ -4,10 +4,12 @@ export { CalendarNotConfiguredError, readCalendarConfig } from "./config";
 export {
   CalDavAuthError,
   CalDavBadResponseError,
+  CalDavLimitError,
   CalDavNetworkError,
   CalDavTimeoutError,
   describeError,
   errorName,
+  MAX_REQUESTS_PER_MINUTE,
   toHttpError,
   type CalDavError,
 } from "./dav-request";

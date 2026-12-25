@@ -6,9 +6,12 @@ import { TestClock } from "effect/testing";
 import {
   CalDavAuthError,
   CalDavBadResponseError,
+  CalDavLimitError,
   CalDavNetworkError,
   CalDavTimeoutError,
+  clearDavRequestCount,
   davRequest,
+  MAX_REQUESTS_PER_MINUTE,
   toHttpError,
   type CalDavError
 } from "./dav-request";
@@ -64,6 +67,7 @@ const expectFailure = (exit: Exit.Exit<string, CalDavError>): CalDavError => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  clearDavRequestCount();
 });
 
 describe("davRequest", () => {
@@ -197,6 +201,19 @@ describe("davRequest", () => {
     );
   }
 
+  it.effect("counts retries, and sends nothing once the minute's requests are used up", () =>
+    Effect.gen(function* () {
+      const { fetchMock } = scriptFetch(...Array.from({ length: MAX_REQUESTS_PER_MINUTE - 1 }, () => 207), 503, 207);
+      for (let i = 1; i < MAX_REQUESTS_PER_MINUTE; i++) yield* davRequest(request);
+
+      const fiber = yield* Effect.forkChild(Effect.exit(davRequest(request)));
+      yield* advance(5_000);
+
+      expect(expectFailure(yield* Fiber.join(fiber))).toBeInstanceOf(CalDavLimitError);
+      expect(fetchMock.mock.calls.length).toBe(MAX_REQUESTS_PER_MINUTE);
+    })
+  );
+
   it.effect("does not retry 404; fails with CalDavBadResponseError", () =>
     Effect.gen(function* () {
       const { fetchMock } = scriptFetch(404, 207);
@@ -219,6 +236,10 @@ describe("toHttpError", () => {
     expect(toHttpError(new CalDavAuthError({ ...base, status: 401 }))).toStrictEqual({
       status: 503,
       message: "Calendar service credentials were rejected"
+    });
+    expect(toHttpError(new CalDavLimitError(base))).toStrictEqual({
+      status: 503,
+      message: "The calendar is unavailable right now. Please try again in a minute."
     });
     expect(toHttpError(new CalDavTimeoutError(base))).toStrictEqual({
       status: 504,
