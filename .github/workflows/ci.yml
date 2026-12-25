@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  # Three jobs side by side: one after another they took twice as long.
+  # Three jobs side by side: 52 s in the first run, against about 72 s one after another.
   ci:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
