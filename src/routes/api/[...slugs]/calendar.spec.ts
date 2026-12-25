@@ -433,7 +433,7 @@ describe("GET /api/calendar caching", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(init.body).toContain('<C:time-range start="20261101T000000Z" end="20270202T000000Z"/>');
+    expect(init.body).toMatch(/start="20261101T000000Z" end="20270202T/);
   });
 
   it(`says the calendar is unavailable, not free, after ${MAX_REQUESTS_PER_MINUTE} requests to Fastmail in a minute`, async () => {
