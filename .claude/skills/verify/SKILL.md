@@ -23,4 +23,11 @@ These differences are expected: the Calendar link on Home (added in #47), the pl
 
 The pictures show the pages at rest. If you changed something interactive (toggles, the calendar's day drawer, month and time zone controls), also use it in a browser: `bun run dev`.
 
+If you write your own Playwright script, most of its time is usually waiting:
+
+- Open pages with `waitUntil: "load"`, then wait for the element you need: `await page.locator("main > section:last-child a").nth(10).waitFor()`. Don't use `networkidle` with live data, because one slow API call holds it until it times out.
+- Use a fixed `waitForTimeout` only to show that something does *not* appear or change, and wait once for all pages rather than once per page.
+- Load pages that don't depend on each other together, up to about six at a time in one browser, each in its own context (`Promise.all`). Keep them one at a time when you measure speed or throttle the CPU, because they slow each other down.
+- Try one or two loads before a long series, and give every wait a timeout.
+
 Report what you compared and anything that differs. Attach the pictures to the PR as an artifact, not as files in the repository.
