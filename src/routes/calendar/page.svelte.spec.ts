@@ -75,6 +75,19 @@ describe("/calendar/+page.svelte", () => {
     expect(document.title).toBe("Thomas' schedule | Thomas@Uchuu");
   });
 
+  it("marks a busy day of the neighbouring month like any other busy day", async () => {
+    const december = { start: "2026-12-02T09:00:00.000Z", end: "2026-12-02T10:00:00.000Z", allDay: false };
+    stubCalendarApi(() => Response.json({ slots: [...slots, december], today: "2026-11-10" }));
+    render(CalendarPage);
+
+    // The November grid ends with 1 to 5 December.
+    const busy = day("Wednesday, December 2, 2026, busy");
+    await expect.element(busy).toHaveClass("day-busy");
+    expect(busy.element().querySelector(".busy-dot")).not.toBeNull();
+    const free = page.getByRole("button", { name: "Thursday, December 3, 2026", exact: true });
+    await expect.element(free).not.toHaveClass("day-busy");
+  });
+
   it("shows a day's busy times in the sidebar, or that it has none", async () => {
     stubCalendarApi(ok);
     render(CalendarPage);
