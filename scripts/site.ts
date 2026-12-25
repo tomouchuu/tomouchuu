@@ -87,7 +87,7 @@ const NORMAL_RANGE = rangeFrom(8, 68);
 /** Answered slowly, so that the requests of checkSimultaneousRequests overlap. */
 const SLOW_RANGE = rangeFrom(7, 67);
 
-/** Exactly these ranges make the fake Fastmail fail in each way the Worker logs differently. */
+/** Exactly these ranges (the Worker asks for an hour more) make the fake Fastmail fail in each way the Worker logs differently. */
 const FAILURES: { path: string; asked: string; status: number; logged: string; answer: (response: ServerResponse) => void }[] = [
   { status: 502, logged: "CalDavBadResponseError", answer: (response: ServerResponse) => response.writeHead(400).end(`${CANARY} error page`) },
   { status: 503, logged: "CalDavAuthError", answer: (response: ServerResponse) => response.writeHead(401).end(`${CANARY} rejected login`) },
@@ -99,7 +99,7 @@ const FAILURES: { path: string; asked: string; status: number; logged: string; a
   },
   { status: 502, logged: "Not a calendar reply", answer: (response: ServerResponse) => response.writeHead(200).end(`<html><body><h1>${CANARY}</h1></body></html>`) },
   { status: 502, logged: "Not a calendar reply", answer: (response: ServerResponse) => response.writeHead(200).end("") },
-].map((failure, i) => ({ ...failure, path: rangeFrom(i + 1, i + 31), asked: `${davDate(i + 1)} ${davDate(i + 31)}` }));
+].map((failure, i) => ({ ...failure, path: rangeFrom(i + 1, i + 31), asked: `${davDate(i + 1)} ${davDate(i + 31).replace("T00", "T01")}` }));
 
 /** `YYYYMMDD`, some days after a `YYYY-MM-DD` date. */
 const icsDate = (date: string, days = 0) => new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10).replaceAll("-", "");

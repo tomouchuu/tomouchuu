@@ -49,8 +49,8 @@ const parse = (xml: string, start: string, end: string): TimeSlot[] => {
 
 const timed = (start: string, end: string): TimeSlot => ({ start, end, allDay: false });
 
-// Cloudflare Workers always run in UTC. Floating times (and the ISO form of
-// all-day slots) follow the process time zone, so pin it to match production.
+// Cloudflare Workers always run in UTC. The ISO form of all-day slots follows
+// the process time zone, so pin it to match production.
 const originalTz = process.env.TZ;
 beforeAll(() => {
   process.env.TZ = "UTC";
@@ -441,6 +441,70 @@ describe("parseSlots: time zones across DST", () => {
 
     process.env.TZ = "Pacific/Auckland";
     expect(parse(report(fixture("dst-autumn.ics")), ...range)).toEqual(inUtc);
+  });
+});
+
+describe("parseSlots: times without a usable zone", () => {
+  const autumn = ["2026-10-01T00:00:00Z", "2026-11-01T00:00:00Z"] as const;
+  const spring = ["2027-03-01T00:00:00Z", "2027-04-01T00:00:00Z"] as const;
+  const nineToTen = (uid: string, param: string, date: string) =>
+    vevent(uid, `DTSTART${param}:${date}T090000`, `DTEND${param}:${date}T100000`);
+
+  it.each([
+    ["no zone", ""],
+    ["a zone the reply doesn't define", ";TZID=Europe/London"],
+    ["a zone nobody knows", ";TZID=Somewhere/Else"]
+  ])("reads %s as London time on both sides of a clock change", (_label, param) => {
+    const days = (...dates: string[]) => report(vcalendar(...dates.map((date) => nineToTen(date, param, date))));
+
+    expect(parse(days("20261024", "20261025"), ...autumn)).toEqual([
+      timed("2026-10-24T08:00:00.000Z", "2026-10-24T09:00:00.000Z"), // BST
+      timed("2026-10-25T09:00:00.000Z", "2026-10-25T10:00:00.000Z") // GMT
+    ]);
+    expect(parse(days("20270327", "20270328"), ...spring)).toEqual([
+      timed("2027-03-27T09:00:00.000Z", "2027-03-27T10:00:00.000Z"), // GMT
+      timed("2027-03-28T08:00:00.000Z", "2027-03-28T09:00:00.000Z") // BST
+    ]);
+  });
+
+  it("reads another zone the reply doesn't define as that zone, not London", () => {
+    const newYork = nineToTen("ny", ";TZID=America/New_York", "20270705");
+    expect(parse(report(vcalendar(newYork)), "2027-07-01T00:00:00Z", "2027-08-01T00:00:00Z")).toEqual([
+      timed("2027-07-05T13:00:00.000Z", "2027-07-05T14:00:00.000Z")
+    ]);
+  });
+
+  it("repeats at the same London time across a clock change", () => {
+    const daily = vevent(
+      "daily",
+      "DTSTART:20270326T090000",
+      "DTEND:20270326T100000",
+      "RRULE:FREQ=DAILY;COUNT=5",
+      "EXDATE:20270329T090000"
+    );
+    expect(parse(report(vcalendar(daily)), ...spring).map((slot) => slot.start)).toEqual([
+      "2027-03-26T09:00:00.000Z",
+      "2027-03-27T09:00:00.000Z",
+      "2027-03-28T08:00:00.000Z",
+      "2027-03-30T08:00:00.000Z"
+    ]);
+  });
+
+  it.each([
+    ["in UTC", ";TZID=Europe/London", "20270702T080000Z"],
+    ["without a zone", "", "20270702T090000"],
+    ["just before the next repeat", "", "20270703T083000"]
+  ])("keeps the last repeat, and no more, when the rule's end is %s", (_label, param, until) => {
+    const daily = vevent(
+      "daily",
+      `DTSTART${param}:20270701T090000`,
+      `DTEND${param}:20270701T100000`,
+      `RRULE:FREQ=DAILY;UNTIL=${until}`
+    );
+    expect(parse(report(vcalendar(daily)), "2027-07-01T00:00:00Z", "2027-08-01T00:00:00Z")).toEqual([
+      timed("2027-07-01T08:00:00.000Z", "2027-07-01T09:00:00.000Z"),
+      timed("2027-07-02T08:00:00.000Z", "2027-07-02T09:00:00.000Z")
+    ]);
   });
 });
 

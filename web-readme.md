@@ -66,6 +66,9 @@ zone switch (London, Tokyo or the viewer's own zone), kept in the URL as
   days and month buttons follow; a link to any other month opens the current
   one. In zones behind London the last day is left out, because its busy times
   would be incomplete.
+- **Time zones.** A time without a zone, or with an unknown one, is read as
+  London time. A zone that is named but not defined in Fastmail's reply is
+  looked up by its IANA name (`src/lib/server/calendar/zones.ts`).
 - **Sample times on previews.** Worker Previews show made-up busy times
   (`src/lib/server/calendar/sample-slots.ts`) and never contact Fastmail. The
   real calendar needs both a production build (`cloudflare.config.ts` sets

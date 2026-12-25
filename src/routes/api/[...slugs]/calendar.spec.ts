@@ -245,6 +245,15 @@ describe("GET /api/calendar", () => {
   });
 });
 
+it("asks Fastmail for an hour past the last visible day, for times without a zone in summer", async () => {
+  const fetchMock = stubFetch(() => new Response(multistatus(ics), { status: 207 }));
+
+  await call("start=2026-11-01T00:00:00.000Z&end=2027-02-05T00:00:00.000Z");
+
+  const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+  expect(init.body).toContain('end="20270202T010000Z"');
+});
+
 describe("GET /api/calendar source", () => {
   const PRODUCTION = "https://tomo.uchuu.dev";
   const PREVIEW = "https://my-branch-tomouchuu.example.workers.dev";
