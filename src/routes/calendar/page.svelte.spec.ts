@@ -56,7 +56,6 @@ describe("/calendar/+page.svelte", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    useLocale("en");
   });
 
   it("renders the month grid from /api/calendar, with busy days marked", async () => {

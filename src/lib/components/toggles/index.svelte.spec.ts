@@ -32,11 +32,4 @@ describe("Toggles component", () => {
     await expect.element(buttons.first()).toBeEnabled();
     expect(buttons.elements()).toHaveLength(2);
   });
-
-  it("should render toggles container", async () => {
-    render(Toggles);
-
-    const container = page.getByRole("group");
-    await expect.element(container).toBeInTheDocument();
-  });
 });

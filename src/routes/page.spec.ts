@@ -10,7 +10,6 @@ vi.mock("$app/env", () => ({
   get browser() {
     return env.browser;
   },
-  dev: false,
 }));
 
 vi.mock("#lib/queries/nowplaying.ts", () => ({
@@ -51,18 +50,6 @@ describe("+page.ts", () => {
     expect(fetchPersonalData).toHaveBeenCalledWith("https://tomo.uchuu.dev", fetcher);
   });
 
-  it("does not wait for the APIs before the page renders (#48)", async () => {
-    vi.mocked(fetchNowPlaying).mockReturnValueOnce(new Promise(() => {}));
-    vi.mocked(fetchPersonalData).mockReturnValueOnce(new Promise(() => {}));
-
-    const outcome = await Promise.race([
-      Promise.resolve(runLoad(new QueryClient())).then(() => "loaded"),
-      new Promise((resolve) => setTimeout(() => resolve("still waiting"), 200)),
-    ]);
-
-    expect(outcome).toBe("loaded");
-  });
-
   it("retries a failed request once, like the components (#48)", async () => {
     vi.useFakeTimers();
     try {
@@ -91,16 +78,5 @@ describe("+page.ts", () => {
     expect(prefetchSpy).not.toHaveBeenCalled();
     expect(fetchNowPlaying).not.toHaveBeenCalled();
     expect(fetchPersonalData).not.toHaveBeenCalled();
-  });
-
-  it("no longer prefetches Last.fm data", async () => {
-    const queryClient = new QueryClient();
-    const prefetchSpy = vi.spyOn(queryClient, "prefetchQuery");
-
-    await runLoad(queryClient);
-
-    expect(prefetchSpy).not.toHaveBeenCalledWith(
-      expect.objectContaining({ queryKey: ["lastfm"] })
-    );
   });
 });

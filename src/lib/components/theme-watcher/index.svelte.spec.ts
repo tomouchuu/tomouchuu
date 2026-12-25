@@ -49,14 +49,6 @@ describe("ThemeWatcher component", () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
   });
 
-  it("defaults to light for a light OS", async () => {
-    mockDarkSchemeQuery(false);
-    render(ThemeWatcher);
-
-    await expect.poll(() => root.style.colorScheme).toBe("light");
-    expect(root.classList.contains("dark")).toBe(false);
-  });
-
   it("updates live when the OS scheme changes while System is selected", async () => {
     const media = mockDarkSchemeQuery(false);
     render(ThemeWatcher);

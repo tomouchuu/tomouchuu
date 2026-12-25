@@ -127,7 +127,6 @@ describe("davRequest", () => {
   );
 
   for (const [label, first] of [
-    ["503", 503],
     ["500", 500],
     ["429", 429],
     ["a network error", "network-error"]

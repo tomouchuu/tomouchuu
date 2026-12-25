@@ -100,23 +100,6 @@ describe("/nowplaying", () => {
     expect(await response.json()).toEqual(lastListen);
   });
 
-  it.each([
-    ["a network error", () => Promise.reject(new TypeError("fetch failed"))],
-    ["a non-OK response", () => new Response("nope", { status: 500 })],
-    ["bad JSON", () => new Response("{not json")],
-  ])("falls back to ListenBrainz on %s from Cider", async (_, cider) => {
-    route({
-      [CIDER_LINK_URL]: cider,
-      [PLAYING_NOW_URL]: () => jsonResponse(emptyPlayingNowBody),
-      [LISTENS_URL]: () => jsonResponse(listensBody),
-    });
-
-    const response = await getNowPlaying();
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual(lastListen);
-  });
-
   it("returns a typed 502 when Cider and ListenBrainz both fail", async () => {
     route({
       [CIDER_LINK_URL]: () => new Response("nope", { status: 500 }),

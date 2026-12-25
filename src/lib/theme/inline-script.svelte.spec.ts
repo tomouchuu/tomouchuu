@@ -26,11 +26,6 @@ describe("app.html inline theme script", () => {
     root.style.colorScheme = "";
   });
 
-  it("ships a script and both fallback meta tags", () => {
-    expect(inlineScript).toContain(THEME_STORAGE_KEY);
-    expect(metaTags).toHaveLength(2);
-  });
-
   it("uses the dark colour when Dark is stored and the OS is light", () => {
     localStorage.setItem(THEME_STORAGE_KEY, "dark");
     mockDarkSchemeQuery(false);

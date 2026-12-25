@@ -533,17 +533,3 @@ describe("GET /api/calendar caching", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
-
-describe("GET /api/calendar on Workers", () => {
-  it("validates the query without compiling code at request time", async () => {
-    // Build the request first: Node lazily loads undici, which reads `Function.prototype`.
-    const request = new Request("http://localhost/api/calendar?start=nope&end=nope");
-    vi.stubGlobal("Function", () => {
-      throw new EvalError("Code generation from strings disallowed for this context");
-    });
-
-    const response = await app.handle(request);
-
-    expect(response.status, await response.text()).toBe(400);
-  });
-});

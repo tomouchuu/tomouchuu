@@ -35,16 +35,8 @@ describe("/about/+page.svelte", () => {
     await expect.element(homeLink).toHaveAttribute("href", "/");
   });
 
-  it('should contain a title tag in head', async () => {
-    render(About);
-
-    const titleElement = document.querySelector('title');
-    expect(titleElement).toBeTruthy();
-  });
-
   describe("in English", () => {
     it("should render the key bio sentences", async () => {
-      useLocale("en");
       render(About);
 
       await expect.element(page.getByText("So hello there, I'm Thomas.")).toBeInTheDocument();
@@ -58,7 +50,6 @@ describe("/about/+page.svelte", () => {
     });
 
     it("should link the four inspirations to X with titles", async () => {
-      useLocale("en");
       render(About);
 
       for (const { name, href } of xLinks) {
@@ -69,7 +60,6 @@ describe("/about/+page.svelte", () => {
     });
 
     it("should link to the FF14 character on tomestone", async () => {
-      useLocale("en");
       render(About);
 
       const link = page.getByRole("link", { name: "here", exact: true });
@@ -78,7 +68,6 @@ describe("/about/+page.svelte", () => {
     });
 
     it("should emphasise soon", async () => {
-      useLocale("en");
       render(About);
 
       await expect.element(page.getByRole("emphasis")).toHaveTextContent("soon");

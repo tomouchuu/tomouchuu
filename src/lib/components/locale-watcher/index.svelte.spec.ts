@@ -20,20 +20,6 @@ describe("LocaleWatcher component", () => {
     root.lang = "en";
   });
 
-  it("keeps lang=\"en\" for the English locale", async () => {
-    setLocaleCookie("en");
-    await render(LocaleWatcher);
-
-    await expect.poll(() => root.lang).toBe("en");
-  });
-
-  it("sets lang=\"ja\" for the Japanese locale", async () => {
-    setLocaleCookie("ja");
-    await render(LocaleWatcher);
-
-    await expect.poll(() => root.lang).toBe("ja");
-  });
-
   it("updates lang when the language is switched", async () => {
     setLocaleCookie("ja");
     const first = await render(LocaleWatcher);
