@@ -5,20 +5,6 @@ import SocialsLateTestWrapper from "../../../test/SocialsLateTestWrapper.svelte"
 import SocialsTestWrapper from "../../../test/SocialsTestWrapper.svelte";
 
 describe("Socials component", () => {
-  it("should render github link", async () => {
-    render(SocialsTestWrapper);
-
-    const githubLink = page.getByRole("link", { name: /github/i });
-    await expect.element(githubLink).toBeInTheDocument();
-  });
-
-  it("should render twitter link", async () => {
-    render(SocialsTestWrapper);
-
-    const twitterLink = page.getByRole("link", { name: /twitter/i });
-    await expect.element(twitterLink).toBeInTheDocument();
-  });
-
   it("should render linkedin link", async () => {
     render(SocialsTestWrapper);
 

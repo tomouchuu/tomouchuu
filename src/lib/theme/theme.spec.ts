@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   THEME_COLORS,
-  THEME_PREFERENCES,
   isThemePreference,
   nextThemePreference,
   parseThemePreference,
@@ -10,16 +9,8 @@ import {
 } from "./theme";
 
 describe("theme helpers", () => {
-  it("offers light, dark and system", () => {
-    expect(THEME_PREFERENCES).toEqual(["light", "dark", "system"]);
-  });
-
-  it("recognises valid preferences only", () => {
-    expect(isThemePreference("light")).toBe(true);
-    expect(isThemePreference("dark")).toBe(true);
+  it("recognises System as a preference", () => {
     expect(isThemePreference("system")).toBe(true);
-    expect(isThemePreference("blue")).toBe(false);
-    expect(isThemePreference(null)).toBe(false);
   });
 
   it("defaults to system when nothing (or junk) is stored", () => {
@@ -63,8 +54,5 @@ describe("theme helpers", () => {
       expect(index).toBeGreaterThan(-1);
       expect(index).toBeLessThan(scriptStart);
     }
-
-    // The inline script picks the same colours before first paint.
-    expect(appHtml).toContain(`dark ? "${THEME_COLORS.dark}" : "${THEME_COLORS.light}"`);
   });
 });

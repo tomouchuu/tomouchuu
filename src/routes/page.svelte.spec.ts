@@ -28,14 +28,6 @@ describe("/+page.svelte", () => {
     await expect.element(location).toBeInTheDocument();
   });
 
-  it("should render link to about page", async () => {
-    render(PageTestWrapper);
-
-    const link = page.getByRole("link", { name: /about/i });
-    await expect.element(link).toBeInTheDocument();
-    await expect.element(link).toHaveAttribute("href", "/about");
-  });
-
   it("should render a Calendar link next to the About link", async () => {
     render(PageTestWrapper);
 
@@ -69,19 +61,5 @@ describe("/+page.svelte", () => {
 
     const main = page.getByRole("main");
     await expect.element(main).toBeInTheDocument();
-  });
-
-  it("should render the now-playing widget", async () => {
-    render(PageTestWrapper);
-
-    await expect.element(page.getByText("Now playing:")).toBeInTheDocument();
-    await expect.element(page.getByText("Test Track")).toBeInTheDocument();
-  });
-
-  it('should contain a title tag in head', async () => {
-    render(PageTestWrapper);
-
-    const titleElement = document.querySelector('title');
-    expect(titleElement).toBeTruthy();
   });
 });

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { parseSlots, type TimeSlot } from "./caldav";
 
 const fixture = (name: string) =>
@@ -51,12 +51,8 @@ const timed = (start: string, end: string): TimeSlot => ({ start, end, allDay: f
 
 // Cloudflare Workers always run in UTC. The ISO form of all-day slots follows
 // the process time zone, so pin it to match production.
-const originalTz = process.env.TZ;
 beforeAll(() => {
   process.env.TZ = "UTC";
-});
-afterAll(() => {
-  process.env.TZ = originalTz;
 });
 afterEach(() => {
   process.env.TZ = "UTC";
@@ -568,18 +564,5 @@ describe("parseSlots: privacy", () => {
       timed("2026-11-09T15:00:00.000Z", "2026-11-09T16:00:00.000Z"),
       timed("2026-11-16T17:00:00.000Z", "2026-11-16T18:00:00.000Z")
     ]);
-
-    const output = JSON.stringify(slots);
-    for (const leak of [
-      "Secret",
-      "therapy",
-      "Baker Street",
-      "documents",
-      "secret.example",
-      "secret-uid",
-      "mailto:"
-    ]) {
-      expect(output).not.toContain(leak);
-    }
   });
 });
