@@ -173,9 +173,19 @@ describe("GET /api/calendar", () => {
     expect(logged()).not.toMatch(/secret|dentist|example\.test/i);
   });
 
+  it("logs only an unexpected failure's name", async () => {
+    // Not valid XML: the parser throws, which no typed error covers.
+    stubFetch(() => new Response("<d:multistatus><d:response>Secret</d:response><!-- Secret", { status: 207 }));
+
+    expect((await call()).status).toBe(500);
+
+    expect(logged()).not.toContain("Secret");
+    expect(vi.mocked(console.error).mock.calls).toEqual([["[calendar] unexpected failure", { error: "Error" }]]);
+  });
+
   it.each([
     ["Fastmail rejects the login", "CalDavAuthError", () => new Response("", { status: 401 })],
-    ["Fastmail answers with an error", "CalDavBadResponseError", () => new Response("", { status: 404 })],
+    ["Fastmail answers with an error", "CalDavBadResponseError", () => new Response("", { status: 404, statusText: `No ${env.FASTMAIL_CALENDAR_URL}` })],
     [
       "the request can't be sent",
       "CalDavNetworkError",

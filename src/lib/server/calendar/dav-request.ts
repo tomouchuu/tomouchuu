@@ -62,6 +62,7 @@ export class CalDavBadResponseError extends Data.TaggedError("CalDavBadResponseE
   readonly method: string;
   readonly url: string;
   readonly status?: number;
+  /** Is logged, so it must be fixed text and never the server's. */
   readonly reason: string;
 }> {}
 
@@ -98,7 +99,7 @@ export const isTransient = (error: CalDavError): boolean => {
 
 type AttemptResult =
   | { readonly ok: true; readonly text: string }
-  | { readonly ok: false; readonly status: number; readonly statusText: string };
+  | { readonly ok: false; readonly status: number };
 
 const send = ({ url, method, auth, body }: DavRequest) =>
   Effect.tryPromise({
@@ -117,7 +118,7 @@ const send = ({ url, method, auth, body }: DavRequest) =>
       });
       if (!response.ok) {
         await response.body?.cancel();
-        return { ok: false, status: response.status, statusText: response.statusText };
+        return { ok: false, status: response.status };
       }
       return { ok: true, text: await response.text() };
     },
@@ -133,7 +134,7 @@ const send = ({ url, method, auth, body }: DavRequest) =>
           method,
           url,
           status: result.status,
-          reason: `${result.status} ${result.statusText}`.trim()
+          reason: "Unexpected status"
         })
       );
     })
