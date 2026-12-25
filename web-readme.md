@@ -89,15 +89,20 @@ zone switch (London, Tokyo or the viewer's own zone), kept in the URL as
   serves every page;
   `/api/calendar` answers `503 { error: "Calendar service is not configured" }`
   and the page shows its error state.
-- **Caching.** Each Worker isolate keeps successful lookups for 60 seconds per
-  range (failures are not cached). Simultaneous requests each do their own
-  lookup, because Workers can't share one between requests. Responses carry
-  `Cache-Control: public, max-age=60`.
+- **Caching.** One lookup covers all visible dates, and each Worker isolate
+  answers any range from it for 60 seconds (failures are not cached).
+  Simultaneous requests each do their own lookup, because Workers can't share
+  one between requests. Responses carry `Cache-Control: public, max-age=60`.
+- **Requests to Fastmail.** An isolate sends at most 30 in any 60 seconds,
+  retries included (`MAX_REQUESTS_PER_MINUTE` in `dav-request.ts`). After that
+  the API answers `503` and the page says the calendar is unavailable. The
+  count lives in memory per isolate, so it is not a total for the whole site.
 - **Rate limiting.** 60 requests a minute per client IP (`cf-connecting-ip`),
   answered with `429` and `Retry-After`. The counts live in memory per isolate,
   so the limit is best-effort.
 - **Errors.** Bad or missing `start`/`end`, an end before the start or a range
-  over 100 days: `400`. Fastmail rejecting the credentials: `503`; unreachable
+  over 100 days: `400`. If an event can't be read, a range without busy times is
+  a `502` instead of looking free. Fastmail rejecting the credentials: `503`; unreachable
   or an unexpected answer (such as a maintenance page or an empty reply): `502`; over 8 seconds (retries included): `504`.
   Every error body is `{ error }`.
 - **Headers.** `/calendar` (also `/ja/calendar`) and `/api/calendar` get `X-Content-Type-Options:

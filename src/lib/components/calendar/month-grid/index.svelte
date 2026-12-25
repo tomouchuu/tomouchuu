@@ -53,17 +53,16 @@
 
   {#each days as day (day.key)}
     {@const label = formatLongDate(day.date, locale)}
-    {@const showBusy = day.isCurrentMonth && day.isBusy}
     <button
       type="button"
       data-day={day.key}
       class={cn(
-        "day relative flex aspect-square cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-transparent p-1 transition-colors motion-reduce:transition-none",
-        showBusy ? "day-busy" : "enabled:hover:bg-accent",
+        "day group relative flex aspect-square cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-transparent p-1 transition-colors motion-reduce:transition-none",
+        day.isBusy ? "day-busy" : "enabled:hover:bg-accent",
         !day.isVisible && "cursor-default opacity-40",
         day.isSelected && "border-primary",
       )}
-      aria-label={showBusy ? m.calendar_day_busy({ date: label }) : label}
+      aria-label={day.isBusy ? m.calendar_day_busy({ date: label }) : label}
       aria-pressed={day.isSelected}
       disabled={!day.isVisible}
       aria-current={day.isToday ? "date" : undefined}
@@ -73,12 +72,14 @@
         class={cn(
           "grid size-7 place-items-center rounded-full text-sm tabular-nums",
           day.isCurrentMonth ? "font-medium text-foreground" : "text-muted-foreground",
+          // Muted text is too faint on the hovered busy wash in dark mode.
+          !day.isCurrentMonth && !day.isToday && "group-hover:text-foreground",
           day.isToday && "bg-primary font-extrabold text-primary-foreground",
         )}
       >
         {day.date.getDate()}
       </span>
-      {#if showBusy}
+      {#if day.isBusy}
         <span class="busy-dot mt-0.5 size-1.5 rounded-full" aria-hidden="true"></span>
       {/if}
     </button>

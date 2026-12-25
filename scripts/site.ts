@@ -79,16 +79,13 @@ const LAST_DAY = [monthFrom(3, Number(TODAY.slice(8))), monthFrom(4, 0)].sort()[
 const NEXT_MONTH = monthFrom(1, 1).slice(0, 7);
 const BUSY_DAY = `${NEXT_MONTH}-10`;
 
-/** Midnight UTC on that date, as CalDAV writes it. */
-const davDate = (days: number) => `${dayFrom(days).replaceAll("-", "")}T000000Z`;
 const rangeFrom = (from: number, to: number) => `/api/calendar?start=${dayFrom(from)}T00:00:00.000Z&end=${dayFrom(to)}T00:00:00.000Z`;
 /** Holds the fake calendar's two events of next month, and nothing else of it. */
 const NORMAL_RANGE = rangeFrom(8, 68);
-/** Answered slowly, so that the requests of checkSimultaneousRequests overlap. */
-const SLOW_RANGE = rangeFrom(7, 67);
 
-/** Exactly these ranges (the Worker asks for an hour more) make the fake Fastmail fail in each way the Worker logs differently. */
-const FAILURES: { path: string; asked: string; status: number; logged: string; answer: (response: ServerResponse) => void }[] = [
+/** The ways the fake Fastmail can fail that the Worker logs differently. */
+type Failure = { status: number; logged: string; answer: (response: ServerResponse) => void };
+const FAILURES: Failure[] = [
   { status: 502, logged: "CalDavBadResponseError", answer: (response: ServerResponse) => response.writeHead(400).end(`${CANARY} error page`) },
   { status: 503, logged: "CalDavAuthError", answer: (response: ServerResponse) => response.writeHead(401).end(`${CANARY} rejected login`) },
   { status: 502, logged: "CalDavNetworkError", answer: (response: ServerResponse) => response.destroy() },
@@ -99,7 +96,11 @@ const FAILURES: { path: string; asked: string; status: number; logged: string; a
   },
   { status: 502, logged: "Not a calendar reply", answer: (response: ServerResponse) => response.writeHead(200).end(`<html><body><h1>${CANARY}</h1></body></html>`) },
   { status: 502, logged: "Not a calendar reply", answer: (response: ServerResponse) => response.writeHead(200).end("") },
-].map((failure, i) => ({ ...failure, path: rangeFrom(i + 1, i + 31), asked: `${davDate(i + 1)} ${davDate(i + 31).replace("T00", "T01")}` }));
+];
+/** How the fake Fastmail fails now, if it does. */
+let failing: Failure | undefined;
+/** Whether it answers slowly, so that the requests of checkSimultaneousRequests overlap. */
+let slow = false;
 
 /** `YYYYMMDD`, some days after a `YYYY-MM-DD` date. */
 const icsDate = (date: string, days = 0) => new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10).replaceAll("-", "");
@@ -152,10 +153,8 @@ const fastmail = createServer((request, response) => {
   request.on("data", (chunk) => (body += chunk));
   request.on("end", () => {
     reports += 1;
-    const [, start, end] = /time-range start="(\w+)" end="(\w+)"/.exec(body) ?? [];
-    const failure = FAILURES.find((failure) => failure.asked === `${start} ${end}`);
-    if (failure || !start) {
-      (failure ?? FAILURES[0]).answer(response);
+    if (failing || !body.includes("<C:time-range ")) {
+      (failing ?? FAILURES[0]).answer(response);
       return;
     }
     const objects = calendarObjects();
@@ -166,7 +165,6 @@ const fastmail = createServer((request, response) => {
             `<d:response><d:href>/${CANARY}/${i}.ics</d:href><d:propstat><d:prop><c:calendar-data>${ics}</c:calendar-data></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`,
         )
         .join("")}</d:multistatus>`;
-    const slow = start === davDate(7);
     setTimeout(() => response.writeHead(207, { "content-type": "application/xml" }).end(answer), slow ? 500 : 0);
   });
 });
@@ -234,6 +232,18 @@ const startWorker = async (fastmailPort: number, attemptsLeft = 3): Promise<Work
   throw new Error(`The preview server did not start. /calendar answered ${answer}\n${output.join("")}`);
 };
 
+/** Each failure must reach the visitor as an error, without private text. Runs before anything is cached. */
+const checkFailures = async (base: string) => {
+  for (const failure of FAILURES) {
+    failing = failure;
+    const response = await fetch(base + NORMAL_RANGE, { signal: AbortSignal.timeout(20_000) });
+    scan(`the answer to "${failure.logged}"`, `${JSON.stringify([...response.headers])}\n${await response.text()}`);
+    expectThat(response.headers.get("x-frame-options") === "DENY", `the answer to "${failure.logged}" lacks the calendar's response headers`);
+    expectThat(response.status === failure.status, `"${failure.logged}" from Fastmail answered ${response.status}, expected ${failure.status}`);
+  }
+  failing = undefined;
+};
+
 const checkResponses = async (base: string) => {
   const paths = [
     "/",
@@ -243,7 +253,6 @@ const checkResponses = async (base: string) => {
     `/calendar?month=${NEXT_MONTH}`,
     "/calendar/__data.json",
     "/api/calendar?start=nope&end=nope",
-    ...FAILURES.map((failure) => failure.path),
     NORMAL_RANGE,
   ];
   const bodies = await Promise.all(
@@ -258,7 +267,7 @@ const checkResponses = async (base: string) => {
     }),
   );
   for (const { path, status } of bodies) {
-    const expected = path.includes("nope") ? 400 : (FAILURES.find((failure) => failure.path === path)?.status ?? 200);
+    const expected = path.includes("nope") ? 400 : 200;
     expectThat(status === expected, `GET ${path} answered ${status}, expected ${expected}`);
   }
 
@@ -330,15 +339,17 @@ const checkVisibleDates = async (base: string, host: string) => {
   }
 };
 
-/** Visitors who open the same month at the same moment must all get it. */
+/** Visitors who open a month at the same moment, before it is cached, must all get it. */
 const checkSimultaneousRequests = async (base: string) => {
+  slow = true;
   const statuses = await Promise.all(
     Array.from({ length: 10 }, async () => {
-      const response = await fetch(base + SLOW_RANGE, { signal: AbortSignal.timeout(20_000) }).catch(() => undefined);
+      const response = await fetch(base + NORMAL_RANGE, { signal: AbortSignal.timeout(20_000) }).catch(() => undefined);
       await response?.arrayBuffer();
       return response?.status ?? "no answer";
     }),
   );
+  slow = false;
   expectThat(statuses.every((status) => status === 200), `10 simultaneous requests for one month answered ${statuses.join(", ")}`);
 };
 
@@ -540,8 +551,11 @@ if (isPreviewBuild) {
 const browser = await chromium.launch();
 try {
   await checkSampleTimes(worker.base, PREVIEW_HOST);
-  await checkVisibleDates(worker.base, new URL(worker.base).host);
+  await checkFailures(worker.base);
   await checkSimultaneousRequests(worker.base);
+  const lookups = reports;
+  await checkVisibleDates(worker.base, new URL(worker.base).host);
+  expectThat(reports === lookups, "asking for other dates made the Worker look the calendar up again");
   await checkResponses(worker.base);
   await checkPreviews(worker.base);
   await checkInBrowser(browser, worker.base, "desktop", { width: 1280, height: 800 });
