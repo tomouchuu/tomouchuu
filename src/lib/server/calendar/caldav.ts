@@ -11,6 +11,12 @@ export interface TimeSlot {
   endDate?: string; // YYYY-MM-DD, exclusive for all-day events
 }
 
+export interface CalendarEvents {
+  slots: TimeSlot[];
+  /** Set when some events couldn't be read: dates without a busy time may not be free. */
+  unreadable?: CalDavBadResponseError;
+}
+
 export interface CalDavConfig {
   username: string;
   password: string;
@@ -168,7 +174,7 @@ export const fetchCalendarEvents = Effect.fnUntraced(function* (
   config: CalDavConfig,
   startDate: Date,
   endDate: Date
-): Effect.fn.Return<TimeSlot[], CalDavError> {
+): Effect.fn.Return<CalendarEvents, CalDavError> {
   const auth = getBasicAuth(config.username, config.password);
   const calendarUrl = yield* discoverCalendarUrl(config, auth);
 
@@ -199,7 +205,10 @@ export const fetchCalendarEvents = Effect.fnUntraced(function* (
     body: queryBody
   });
 
-  const slots = parseSlots(xmlText, startDate, endDate);
+  let unreadable: CalDavBadResponseError | undefined;
+  const slots = parseSlots(xmlText, startDate, endDate, () => {
+    unreadable = new CalDavBadResponseError({ method: "REPORT", url: calendarUrl, reason: "Some events are unreadable" });
+  });
   if (!slots) {
     return yield* new CalDavBadResponseError({
       method: "REPORT",
@@ -207,7 +216,7 @@ export const fetchCalendarEvents = Effect.fnUntraced(function* (
       reason: "Not a calendar reply"
     });
   }
-  return slots;
+  return { slots, unreadable };
 });
 
 /**
@@ -215,8 +224,14 @@ export const fetchCalendarEvents = Effect.fnUntraced(function* (
  * Pure and synchronous; only times leave this function, never event details.
  * Returns `undefined`, not "no busy times", when the body is not a calendar
  * reply (empty, or a maintenance page), is incomplete, or has no readable event.
+ * Calls `onUnreadable` for each event it had to leave out.
  */
-export function parseSlots(xmlText: string, startDate: Date, endDate: Date): TimeSlot[] | undefined {
+export function parseSlots(
+  xmlText: string,
+  startDate: Date,
+  endDate: Date,
+  onUnreadable?: () => void
+): TimeSlot[] | undefined {
   const doc = parseXml(xmlText);
   if (typeof doc !== "object" || doc === null || !("multistatus" in doc)) return undefined;
 
@@ -309,9 +324,8 @@ export function parseSlots(xmlText: string, startDate: Date, endDate: Date): Tim
   let readable = responses.length === 0;
 
   for (const res of responses) {
-    const propstat = res.propstat;
-    if (!propstat) continue;
-
+    let read = false;
+    const propstat = res.propstat ?? [];
     const propstats = Array.isArray(propstat) ? propstat : [propstat];
     for (const ps of propstats) {
       const status = ps.status;
@@ -353,12 +367,14 @@ export function parseSlots(xmlText: string, startDate: Date, endDate: Date): Tim
           const event = new ICAL.Event(override);
           addSlot(event.startDate, event.endDate);
         }
-        readable = true;
+        read = true;
       } catch (e) {
         // The parser quotes the event's text in its message, so only the error's name is logged.
         console.error("[calendar] skipped an unreadable event", { error: errorName(e) });
       }
     }
+    if (read) readable = true;
+    else onUnreadable?.();
   }
 
   if (!readable) return undefined;

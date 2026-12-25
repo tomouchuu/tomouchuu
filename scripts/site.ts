@@ -238,6 +238,7 @@ const checkFailures = async (base: string) => {
     failing = failure;
     const response = await fetch(base + NORMAL_RANGE, { signal: AbortSignal.timeout(20_000) });
     scan(`the answer to "${failure.logged}"`, `${JSON.stringify([...response.headers])}\n${await response.text()}`);
+    expectThat(response.headers.get("x-frame-options") === "DENY", `the answer to "${failure.logged}" lacks the calendar's response headers`);
     expectThat(response.status === failure.status, `"${failure.logged}" from Fastmail answered ${response.status}, expected ${failure.status}`);
   }
   failing = undefined;

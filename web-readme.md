@@ -98,7 +98,8 @@ zone switch (London, Tokyo or the viewer's own zone), kept in the URL as
   answered with `429` and `Retry-After`. The counts live in memory per isolate,
   so the limit is best-effort.
 - **Errors.** Bad or missing `start`/`end`, an end before the start or a range
-  over 100 days: `400`. Fastmail rejecting the credentials: `503`; unreachable
+  over 100 days: `400`. If an event can't be read, a range without busy times is
+  a `502` instead of looking free. Fastmail rejecting the credentials: `503`; unreachable
   or an unexpected answer (such as a maintenance page or an empty reply): `502`; over 8 seconds (retries included): `504`.
   Every error body is `{ error }`.
 - **Headers.** `/calendar` (also `/ja/calendar`) and `/api/calendar` get `X-Content-Type-Options:
