@@ -466,6 +466,16 @@ describe("GET /api/calendar caching", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("does not call a month free when it has no busy times but some event was unreadable", async () => {
+    const broken = "<d:response><d:propstat><d:prop><cal:calendar-data>BEGIN:VCALENDAR\nnot ics</cal:calendar-data></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>";
+    stubFetch(() => new Response(multistatus(ics).replace("</d:multistatus>", `${broken}</d:multistatus>`), { status: 207 }));
+
+    expect((await call()).status).toBe(200);
+    const january = await call("start=2027-01-01T00:00:00.000Z&end=2027-02-01T00:00:00.000Z");
+    expect(january.status).toBe(502);
+    expect(await january.json()).toEqual({ error: "Calendar service returned an unexpected response" });
+  });
+
   it("does not cache failures", async () => {
     const fetchMock = stubFetch(() => new Response("", { status: 401 }));
 

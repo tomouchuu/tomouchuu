@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect";
 import { getVisibleDates, type VisibleDates } from "#lib/calendar/dates.ts";
-import { fetchCalendarEvents, type TimeSlot } from "./caldav";
+import { fetchCalendarEvents, type CalendarEvents, type TimeSlot } from "./caldav";
 import { CalendarNotConfiguredError, readCalendarConfig } from "./config";
 import { clearDavRequestCount, type CalDavError } from "./dav-request";
 import { sampleSlots } from "./sample-slots";
@@ -14,19 +14,19 @@ export type CalendarError = CalDavError | CalendarNotConfiguredError;
 
 // Finished answers only. A Worker request can't wait for another request's fetch, so requests that
 // arrive together each do their own lookup instead of sharing one.
-let cached: { today: string; slots: TimeSlot[]; expires: number } | undefined;
+let cached: { today: string; events: CalendarEvents; expires: number } | undefined;
 
-/** Every visible busy slot: one lookup answers any range asked for, so all months share it. */
-const liveSlots = (visible: VisibleDates): Effect.Effect<TimeSlot[], CalendarError> =>
+/** Every visible event: one lookup answers any range asked for, so all months share it. */
+const liveEvents = (visible: VisibleDates): Effect.Effect<CalendarEvents, CalendarError> =>
   Effect.gen(function* () {
     const today = visible.first;
-    if (cached?.today === today && Date.now() < cached.expires) return cached.slots;
+    if (cached?.today === today && Date.now() < cached.expires) return cached.events;
 
     const config = yield* readCalendarConfig;
     // A failure ends here, so it is not kept: the next request tries again.
-    const slots = yield* fetchCalendarEvents(config, visible.start, visible.end);
-    cached = { today, slots, expires: Date.now() + CALENDAR_CACHE_TTL_SECONDS * 1000 };
-    return slots;
+    const events = yield* fetchCalendarEvents(config, visible.start, visible.end);
+    cached = { today, events, expires: Date.now() + CALENDAR_CACHE_TTL_SECONDS * 1000 };
+    return events;
   });
 
 /**
@@ -55,7 +55,14 @@ export const getBusySlots = (
     if (source === "sample") return Effect.succeed(visibleSlots(sampleSlots(from, to), visible));
 
     const inRange = (slot: TimeSlot) => Date.parse(slot.start) < to.getTime() && Date.parse(slot.end) > from.getTime();
-    return liveSlots(visible).pipe(Effect.map((slots) => visibleSlots(slots.filter(inRange), visible)));
+    return liveEvents(visible).pipe(
+      Effect.flatMap(({ slots, unreadable }) => {
+        const found = slots.filter(inRange);
+        // The unreadable event may be in this range, so don't call the whole of it free.
+        if (unreadable && found.length === 0) return Effect.fail(unreadable);
+        return Effect.succeed(visibleSlots(found, visible));
+      }),
+    );
   });
 
 /** Clears the in-memory cache and the count of calendar requests. Exported for tests. */
