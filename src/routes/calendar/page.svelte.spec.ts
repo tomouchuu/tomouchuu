@@ -218,6 +218,15 @@ describe("/calendar/+page.svelte", () => {
     await expect.element(day("Tuesday, November 10, 2026, busy")).toBeInTheDocument();
   });
 
+  it("shows no days, so none look free, when the calendar is unavailable", async () => {
+    const error = "The calendar is unavailable right now. Please try again in a minute.";
+    stubCalendarApi(() => Response.json({ error }, { status: 503 }));
+    render(CalendarPage);
+
+    await expect.element(page.getByRole("alert").getByText(error)).toBeInTheDocument();
+    expect(document.querySelectorAll("button[data-day]")).toHaveLength(0);
+  });
+
   describe("in Japanese", () => {
     it("uses the Japanese strings and dates", async () => {
       useLocale("ja");

@@ -10,6 +10,29 @@ export const REQUEST_TIMEOUT = "8 seconds";
 export const MAX_RETRIES = 2;
 /** First backoff delay; doubles on each retry (200 ms, then 400 ms). */
 export const RETRY_BASE_DELAY = "200 millis";
+/**
+ * CalDAV requests an isolate sends in any 60 seconds, retries included. Enough for ten visitors
+ * arriving together before anything is cached, at up to three requests each. The count lives in
+ * memory, so every Worker isolate has its own: it is not a total for the whole site.
+ */
+export const MAX_REQUESTS_PER_MINUTE = 30;
+
+/** When each request of the last minute was sent. */
+let sent: number[] = [];
+
+/** Counts a request about to be sent, or returns `false` when the minute's are used up. */
+const countRequest = (): boolean => {
+  const now = Date.now();
+  sent = sent.filter((time) => now - time < 60_000);
+  if (sent.length >= MAX_REQUESTS_PER_MINUTE) return false;
+  sent.push(now);
+  return true;
+};
+
+/** Forgets the requests sent so far. Exported for tests. */
+export const clearDavRequestCount = () => {
+  sent = [];
+};
 
 export class CalDavTimeoutError extends Data.TaggedError("CalDavTimeoutError")<{
   readonly method: string;
@@ -42,7 +65,14 @@ export class CalDavBadResponseError extends Data.TaggedError("CalDavBadResponseE
   readonly reason: string;
 }> {}
 
+/** Not sent: this isolate has used up its requests for the minute. Never retried. */
+export class CalDavLimitError extends Data.TaggedError("CalDavLimitError")<{
+  readonly method: string;
+  readonly url: string;
+}> {}
+
 export type CalDavError =
+  | CalDavLimitError
   | CalDavTimeoutError
   | CalDavAuthError
   | CalDavNetworkError
@@ -70,7 +100,7 @@ type AttemptResult =
   | { readonly ok: true; readonly text: string }
   | { readonly ok: false; readonly status: number; readonly statusText: string };
 
-const attempt = ({ url, method, auth, body }: DavRequest) =>
+const send = ({ url, method, auth, body }: DavRequest) =>
   Effect.tryPromise({
     // Declaring `signal` makes Effect abort it when the fiber is interrupted,
     // so a timeout really cancels the subrequest (and its body read).
@@ -109,6 +139,11 @@ const attempt = ({ url, method, auth, body }: DavRequest) =>
     })
   );
 
+const attempt = (request: DavRequest): Effect.Effect<string, CalDavError> =>
+  Effect.suspend((): Effect.Effect<string, CalDavError> =>
+    countRequest() ? send(request) : Effect.fail(new CalDavLimitError({ method: request.method, url: request.url }))
+  );
+
 /**
  * One CalDAV request: retries transient failures with exponential backoff and
  * gives up (aborting the in-flight fetch) once the overall timeout elapses.
@@ -134,6 +169,8 @@ export interface CalDavHttpError {
 /** Maps a CalDAV failure to the status and message the API route returns. */
 export const toHttpError = (error: CalDavError): CalDavHttpError => {
   switch (error._tag) {
+    case "CalDavLimitError":
+      return { status: 503, message: "The calendar is unavailable right now. Please try again in a minute." };
     case "CalDavAuthError":
       return { status: 503, message: "Calendar service credentials were rejected" };
     case "CalDavTimeoutError":

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearCalendarCache, clearRateLimits, MAX_REQUESTS } from "#lib/server/calendar/index.ts";
+import { clearCalendarCache, clearRateLimits, MAX_REQUESTS, MAX_REQUESTS_PER_MINUTE } from "#lib/server/calendar/index.ts";
 
 // Fake Worker secrets: names as in production, made-up values.
 const env = vi.hoisted(() => ({
@@ -390,7 +390,7 @@ it("does not cache an answer that Fastmail finished after midnight in London", a
 });
 
 describe("GET /api/calendar caching", () => {
-  it("serves the same range from the cache within 60 s without calling Fastmail again", async () => {
+  it("serves a repeat from the cache within 60 s without calling Fastmail again", async () => {
     const fetchMock = stubFetch(() => new Response(multistatus(ics), { status: 207 }));
 
     const first = await call();
@@ -401,7 +401,7 @@ describe("GET /api/calendar caching", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("does not make a request wait for another one's lookup of the same range", async () => {
+  it("does not make a request wait for another one's lookup", async () => {
     let answerFirst = (_: Response) => {};
     const fetchMock = stubFetch(() => new Response(multistatus(ics), { status: 207 }));
     fetchMock.mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)));
@@ -416,13 +416,40 @@ describe("GET /api/calendar caching", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("fetches a different range separately", async () => {
+  it("answers every range from one lookup of all visible dates", async () => {
     const fetchMock = stubFetch(() => new Response(multistatus(ics), { status: 207 }));
+    const slotsOf = async (start: string, end: string) => {
+      const response = await call(`start=${start}&end=${end}`);
+      expect(response.status).toBe(200);
+      return ((await response.json()) as { slots: unknown[] }).slots;
+    };
 
-    await call();
-    await call("start=2026-12-01T00:00:00.000Z&end=2027-01-01T00:00:00.000Z");
+    // A month without events comes first, so a cached answer for it can't pass for November's.
+    expect(await slotsOf("2026-12-01T00:00:00.000Z", "2027-01-01T00:00:00.000Z")).toEqual([]);
+    for (const ms of ["000", "001", "002"]) {
+      expect(await slotsOf(`2026-11-01T00:00:00.${ms}Z`, `2026-12-01T00:00:00.${ms}Z`)).toHaveLength(1);
+    }
+    expect(await slotsOf("2026-11-10T10:00:00.000Z", "2026-11-11T00:00:00.000Z")).toEqual([]);
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.body).toContain('<C:time-range start="20261101T000000Z" end="20270202T000000Z"/>');
+  });
+
+  it(`says the calendar is unavailable, not free, after ${MAX_REQUESTS_PER_MINUTE} requests to Fastmail in a minute`, async () => {
+    const fetchMock = stubFetch(() => new Response("", { status: 401 }));
+    for (let i = 0; i < MAX_REQUESTS_PER_MINUTE; i++) await call();
+    fetchMock.mockImplementation(async () => new Response(multistatus(ics), { status: 207 }));
+
+    const refused = await call();
+
+    expect(refused.status).toBe(503);
+    expect(refused.headers.get("cache-control")).toBeNull();
+    expect(await refused.json()).toEqual({ error: "The calendar is unavailable right now. Please try again in a minute." });
+    expect(fetchMock).toHaveBeenCalledTimes(MAX_REQUESTS_PER_MINUTE);
+
+    vi.setSystemTime(new Date("2026-11-01T12:01:00Z"));
+    expect((await call()).status).toBe(200);
   });
 
   it("fetches again once the 60 s have passed", async () => {

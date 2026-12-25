@@ -1,39 +1,31 @@
 import * as Effect from "effect/Effect";
-import { getVisibleDates } from "#lib/calendar/dates.ts";
+import { getVisibleDates, type VisibleDates } from "#lib/calendar/dates.ts";
 import { fetchCalendarEvents, type TimeSlot } from "./caldav";
 import { CalendarNotConfiguredError, readCalendarConfig } from "./config";
-import type { CalDavError } from "./dav-request";
+import { clearDavRequestCount, type CalDavError } from "./dav-request";
 import { sampleSlots } from "./sample-slots";
 import { calendarSourceFor } from "./source";
 import { visibleSlots } from "./visible-slots";
 
-/** How long an isolate reuses the busy slots it fetched from Fastmail for a range. */
+/** How long an isolate reuses the busy slots it fetched from Fastmail. */
 export const CALENDAR_CACHE_TTL_SECONDS = 60;
-/** Ranges kept per isolate; the page asks for one per visible month. */
-const CACHE_CAPACITY = 64;
 
 export type CalendarError = CalDavError | CalendarNotConfiguredError;
 
 // Finished answers only. A Worker request can't wait for another request's fetch, so requests that
 // arrive together each do their own lookup instead of sharing one.
-const cache = new Map<string, { slots: TimeSlot[]; expires: number }>();
+let cached: { today: string; slots: TimeSlot[]; expires: number } | undefined;
 
-const liveSlots = (start: Date, end: Date): Effect.Effect<TimeSlot[], CalendarError> =>
+/** Every visible busy slot: one lookup answers any range asked for, so all months share it. */
+const liveSlots = (visible: VisibleDates): Effect.Effect<TimeSlot[], CalendarError> =>
   Effect.gen(function* () {
-    const key = `${start.toISOString()}|${end.toISOString()}`;
-    const cached = cache.get(key);
-    if (cached && Date.now() < cached.expires) return cached.slots;
+    const today = visible.first;
+    if (cached?.today === today && Date.now() < cached.expires) return cached.slots;
 
     const config = yield* readCalendarConfig;
     // A failure ends here, so it is not kept: the next request tries again.
-    const slots = yield* fetchCalendarEvents(config, start, end);
-
-    cache.delete(key); // so that a renewed range counts as the newest
-    cache.set(key, { slots, expires: Date.now() + CALENDAR_CACHE_TTL_SECONDS * 1000 });
-    for (const oldest of cache.keys()) {
-      if (cache.size <= CACHE_CAPACITY) break;
-      cache.delete(oldest);
-    }
+    const slots = yield* fetchCalendarEvents(config, visible.start, visible.end);
+    cached = { today, slots, expires: Date.now() + CALENDAR_CACHE_TTL_SECONDS * 1000 };
     return slots;
   });
 
@@ -60,11 +52,14 @@ export const getBusySlots = (
     const to = end < visible.end ? end : visible.end;
     if (from >= to) return Effect.succeed([]);
 
-    const slots = source === "live" ? liveSlots(from, to) : Effect.succeed(sampleSlots(from, to));
-    return slots.pipe(Effect.map((found) => visibleSlots(found, visible)));
+    if (source === "sample") return Effect.succeed(visibleSlots(sampleSlots(from, to), visible));
+
+    const inRange = (slot: TimeSlot) => Date.parse(slot.start) < to.getTime() && Date.parse(slot.end) > from.getTime();
+    return liveSlots(visible).pipe(Effect.map((slots) => visibleSlots(slots.filter(inRange), visible)));
   });
 
-/** Clears the in-memory cache. Exported for tests. */
+/** Clears the in-memory cache and the count of calendar requests. Exported for tests. */
 export const clearCalendarCache = () => {
-  cache.clear();
+  cached = undefined;
+  clearDavRequestCount();
 };
