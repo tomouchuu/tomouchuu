@@ -57,7 +57,7 @@
       type="button"
       data-day={day.key}
       class={cn(
-        "day relative flex aspect-square cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-transparent p-1 transition-colors motion-reduce:transition-none",
+        "day group relative flex aspect-square cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-transparent p-1 transition-colors motion-reduce:transition-none",
         day.isBusy ? "day-busy" : "enabled:hover:bg-accent",
         !day.isVisible && "cursor-default opacity-40",
         day.isSelected && "border-primary",
@@ -72,6 +72,8 @@
         class={cn(
           "grid size-7 place-items-center rounded-full text-sm tabular-nums",
           day.isCurrentMonth ? "font-medium text-foreground" : "text-muted-foreground",
+          // Muted text is too faint on the hovered busy wash in dark mode.
+          !day.isCurrentMonth && !day.isToday && "group-hover:text-foreground",
           day.isToday && "bg-primary font-extrabold text-primary-foreground",
         )}
       >
