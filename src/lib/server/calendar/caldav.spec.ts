@@ -474,6 +474,54 @@ describe("parseSlots: times without a usable zone", () => {
     ]);
   });
 
+  it("prefers the reply's own definition of a zone", () => {
+    const zone = [
+      "BEGIN:VTIMEZONE",
+      "TZID:Asia/Tokyo",
+      "BEGIN:STANDARD",
+      "DTSTART:19700101T000000",
+      "TZOFFSETFROM:+0300",
+      "TZOFFSETTO:+0300",
+      "END:STANDARD",
+      "END:VTIMEZONE"
+    ].join("\n");
+    expect(parse(report(vcalendar(zone, nineToTen("own", ";TZID=Asia/Tokyo", "20270327"))), ...spring)).toEqual([
+      timed("2027-03-27T06:00:00.000Z", "2027-03-27T07:00:00.000Z")
+    ]);
+  });
+
+  it("reads an end or a removed repeat without a zone in the zone the event starts in", () => {
+    const july = ["2027-07-01T00:00:00Z", "2027-08-01T00:00:00Z"] as const;
+    const utc = vevent("utc", "DTSTART:20270705T090000Z", "DTEND:20270705T100000");
+    expect(parse(report(vcalendar(utc)), ...july)).toEqual([timed("2027-07-05T09:00:00.000Z", "2027-07-05T10:00:00.000Z")]);
+
+    const newYork = vevent(
+      "ny",
+      "DTSTART;TZID=America/New_York:20270705T090000",
+      "DTEND:20270705T100000",
+      "RRULE:FREQ=DAILY;COUNT=2",
+      "EXDATE:20270706T090000"
+    );
+    expect(parse(report(vcalendar(newYork)), ...july)).toEqual([timed("2027-07-05T13:00:00.000Z", "2027-07-05T14:00:00.000Z")]);
+  });
+
+  it("keeps an event's length in the hour the clocks skip", () => {
+    const night = vevent("night", "DTSTART:20270328T013000", "DTEND:20270328T023000");
+    expect(parse(report(vcalendar(night)), ...spring)).toEqual([timed("2027-03-28T00:30:00.000Z", "2027-03-28T01:30:00.000Z")]);
+  });
+
+  it.each(["DTSTART:20270702", "DTSTART:20270702T1"])("keeps the rest of a series when a changed repeat is unreadable: %s", (broken) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const series = vevent("s", "DTSTART:20270701T090000Z", "DTEND:20270701T100000Z", "RRULE:FREQ=DAILY;COUNT=3");
+    const changed = vevent("s", "RECURRENCE-ID:20270702T090000Z", broken, "DTEND:20270702T120000Z");
+    const slots = parseSlots(
+      report(vcalendar(series, changed), vcalendar(vevent("ok", "DTSTART:20270710T090000Z", "DTEND:20270710T100000Z"))),
+      new Date("2027-07-01T00:00:00Z"),
+      new Date("2027-08-01T00:00:00Z")
+    );
+    expect(slots?.map((slot) => slot.start)).toEqual(expect.arrayContaining(["2027-07-01T09:00:00.000Z", "2027-07-03T09:00:00.000Z"]));
+  });
+
   it("repeats at the same London time across a clock change", () => {
     const daily = vevent(
       "daily",
