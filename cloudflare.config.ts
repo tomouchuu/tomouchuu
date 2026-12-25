@@ -22,7 +22,7 @@ export default defineConfig(({ isPreview }) => ({
     // Applies to production and Worker Previews alike.
     observability: { enabled: true },
     // Previews show sample busy times on /calendar and need no secrets. Production reads
-    // Fastmail (CalDAV). Names only: set the values with `cf workers secrets update <NAME>`.
+    // Fastmail (CalDAV). Names only: `web-readme.md` says how to set the values.
     // Never put values in this file.
     env: isPreview
       ? { CALENDAR_SOURCE: bindings.text("sample") }

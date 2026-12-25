@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { inspect } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearCalendarCache, clearRateLimits, MAX_REQUESTS, MAX_REQUESTS_PER_MINUTE } from "#lib/server/calendar/index.ts";
 
@@ -70,10 +71,21 @@ const stubFetch = (respond: () => Response | Promise<Response>) => {
   return fetchMock;
 };
 
+const LOG_METHODS = ["debug", "error", "info", "log", "warn"] as const;
+
+/** Everything logged, as text. Fails if an error object was logged, because its message can quote private text. */
+const logged = () => {
+  const calls = LOG_METHODS.flatMap((method) => vi.mocked(console[method]).mock.calls);
+  const holdsError = (value: unknown): boolean =>
+    value instanceof Error || (typeof value === "object" && value !== null && Object.values(value).some(holdsError));
+  expect(holdsError(calls), "log an error's name, not the error").toBe(false);
+  return inspect(calls, { depth: null, maxStringLength: null, maxArrayLength: null });
+};
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-01T12:00:00Z"));
-  vi.spyOn(console, "error").mockImplementation(() => {});
+  for (const method of LOG_METHODS) vi.spyOn(console, method).mockImplementation(() => {});
   env.CALENDAR_SOURCE = "live";
   env.FASTMAIL_USERNAME = "me@example.test";
   env.FASTMAIL_APP_PASSWORD = "secret";
@@ -156,10 +168,29 @@ describe("GET /api/calendar", () => {
     fetchMock.mockImplementation(async () => new Response("Secret error page", { status: 404 }));
     expect((await call("start=2026-12-01T00:00:00.000Z&end=2027-01-01T00:00:00.000Z")).status).toBe(502);
 
-    const logged = JSON.stringify(vi.mocked(console.error).mock.calls.flat().map((part) => (part instanceof Error ? String(part) : part)));
-    expect(logged).toContain("ParserError");
-    expect(logged).toContain("CalDavBadResponseError");
-    expect(logged).not.toMatch(/secret|dentist|example\.test/i);
+    expect(logged()).toContain("ParserError");
+    expect(logged()).toContain("CalDavBadResponseError");
+    expect(logged()).not.toMatch(/secret|dentist|example\.test/i);
+  });
+
+  it.each([
+    ["Fastmail rejects the login", "CalDavAuthError", () => new Response("", { status: 401 })],
+    ["Fastmail answers with an error", "CalDavBadResponseError", () => new Response("", { status: 404 })],
+    [
+      "the request can't be sent",
+      "CalDavNetworkError",
+      () => {
+        throw new TypeError(`Request cannot be constructed from a URL that includes credentials: ${env.FASTMAIL_CALENDAR_URL}`);
+      },
+    ],
+  ])("logs no part of a calendar URL that contains a login when %s", async (_label, tag, respond) => {
+    env.FASTMAIL_CALENDAR_URL = "https://urluser%40example.test:urlpassword@caldav.fastmail.com/dav/calendars/user/me/default/?key=urlkey";
+    stubFetch(respond);
+
+    await call();
+
+    expect(logged()).toContain(tag);
+    expect(logged()).not.toMatch(/urluser|example\.test|urlpassword|urlkey/);
   });
 
   it("logs the error tag but never the credentials", async () => {
@@ -167,10 +198,9 @@ describe("GET /api/calendar", () => {
 
     await call();
 
-    const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
-    expect(logged).toContain("CalDavAuthError");
-    expect(logged).not.toContain("secret");
-    expect(logged).not.toContain(btoa(`${env.FASTMAIL_USERNAME}:secret`));
+    expect(logged()).toContain("CalDavAuthError");
+    expect(logged()).not.toContain("secret");
+    expect(logged()).not.toContain(btoa(`${env.FASTMAIL_USERNAME}:secret`));
   });
 
   it.each([
@@ -201,9 +231,8 @@ describe("GET /api/calendar", () => {
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: "Calendar service is not configured" });
     expect(fetchMock).not.toHaveBeenCalled();
-    const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
-    expect(logged).toContain("FASTMAIL_APP_PASSWORD");
-    expect(logged).not.toContain("me@example.test");
+    expect(logged()).toContain("FASTMAIL_APP_PASSWORD");
+    expect(logged()).not.toContain("me@example.test");
   });
 
   it(`allows ${MAX_REQUESTS} requests a minute per IP, then answers 429 with Retry-After`, async () => {
