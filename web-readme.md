@@ -55,8 +55,8 @@ zone switch (London, Tokyo or the viewer's own zone), kept in the URL as
   (all-day: `startDate` inclusive, `endDate` exclusive, `YYYY-MM-DD`). Only
   times and the all-day flag leave the server: no titles, descriptions,
   locations or attendees. Transparent (free) and cancelled events are dropped.
-  Logs carry error tags, status codes and URLs with the account name hidden,
-  never credentials or error messages that could quote an event. CI proves this
+  Logs carry error tags, names and status codes, never the calendar URL,
+  credentials or error messages that could quote an event. CI proves this
   on the built Worker with a fake Fastmail whose private fields all contain a
   marker word: `bun run build && node scripts/site.ts` (`scripts/site.ts`).
 - **Visible dates.** The calendar covers today, by the date in London, to the
@@ -82,9 +82,10 @@ zone switch (London, Tokyo or the viewer's own zone), kept in the URL as
   CalDAV access) and `FASTMAIL_CALENDAR_URL` (a CalDAV calendar URL, or `auto`
   for the first calendar). They are declared in `src/env.ts` (read through
   `$app/env/private`) and as `bindings.secret()` in `cloudflare.config.ts`.
-  Production: `cf workers secrets update <NAME> --worker tomouchuu --text <value>`
-  for each (or `cf deploy --secrets-file <file>` with all three in a JSON or
-  `.env` file that is never committed). Previews don't use them: leave them out
+  Production: `bunx wrangler secret put <NAME> --name tomouchuu` for each. It asks
+  for the value and hides what you type, so the value stays out of the shell
+  history and the process list; don't pass or pipe it on the command line.
+  Wrangler has its own login (`bunx wrangler login`). Previews don't use them: leave them out
   of the dashboard's **Previews Base**. A production Worker without them still
   serves every page;
   `/api/calendar` answers `503 { error: "Calendar service is not configured" }`

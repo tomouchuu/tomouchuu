@@ -34,7 +34,7 @@ const toFailure = (error: CalendarError): Failure =>
     ? { status: 503, message: "Calendar service is not configured" }
     : (toHttpError(error) as Failure);
 
-/** Log-safe summary: tags, URLs (account hidden) and variable names only, never credentials or event details. */
+/** Log-safe summary: tags, statuses and variable names only, never URLs, credentials or event details. */
 const describe = (error: CalendarError) =>
   error._tag === "CalendarNotConfiguredError"
     ? { _tag: error._tag, missing: error.missing }
