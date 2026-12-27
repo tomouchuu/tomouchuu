@@ -345,6 +345,11 @@ describe("parseSlots: extra dates and the end of a series", () => {
     ]);
   });
 
+  it("keeps a repeat at midnight when its day is listed without a time", () => {
+    const midnight = ["DTSTART:20261102T000000Z", "DTEND:20261102T010000Z"];
+    expect(times(...midnight, "RRULE:FREQ=DAILY;COUNT=2", "RDATE;VALUE=DATE:20261103")).toContain("03T00:00 to 03T01:00");
+  });
+
   it("leaves out a removed date that is listed and also given by the rule or the start", () => {
     expect(times(...utc, "RDATE:20261102T090000Z,20261105T090000Z", "EXDATE:20261102T090000Z")).toEqual(["05T09:00 to 05T10:00"]);
     expect(times(...utc, "RRULE:FREQ=DAILY;COUNT=2", "RDATE:20261103T090000Z", "EXDATE:20261103T090000Z")).toEqual([
