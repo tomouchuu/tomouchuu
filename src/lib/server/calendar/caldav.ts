@@ -2,7 +2,7 @@ import ICAL from "ical.js";
 import { XMLParser } from "fast-xml-parser";
 import * as Effect from "effect/Effect";
 import { CalDavBadResponseError, davRequest, errorName, type CalDavError } from "./dav-request";
-import { addOwnStart } from "./extra-dates";
+import { readExtraDates } from "./extra-dates";
 import { fillInZones } from "./zones";
 
 export interface TimeSlot {
@@ -297,7 +297,7 @@ export function parseSlots(
 
   /** Adds an event, or every repeat of it except the ones in `overrides`, which are added on their own. */
   const addSeries = (vevent: ICAL.Component, overrides: ICAL.Component[]) => {
-    addOwnStart(vevent);
+    const ownEnds = readExtraDates(vevent);
     const event = new ICAL.Event(vevent, { exceptions: overrides });
     const overridden = new Set(
       overrides.map((override) => instant(override.getFirstPropertyValue("recurrence-id") as ICAL.Time))
@@ -329,7 +329,9 @@ export function parseSlots(
       // The text matches too when the override's RECURRENCE-ID leaves out the time zone.
       if (!repeated && !overridden.has(instant(repeat)) && !(repeat.toString() in event.exceptions)) {
         const details = event.getOccurrenceDetails(repeat);
-        if (isBusyComponent(details.item.component)) addSlot(details.startDate, details.endDate);
+        // A change to all later repeats sets their length too.
+        const ownEnd = details.item === event ? ownEnds.get(instant(repeat)) : undefined;
+        if (isBusyComponent(details.item.component)) addSlot(details.startDate, ownEnd ?? details.endDate);
       }
 
       iterations += 1;
