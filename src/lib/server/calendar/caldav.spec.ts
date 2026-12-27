@@ -345,9 +345,17 @@ describe("parseSlots: extra dates and the end of a series", () => {
     ]);
   });
 
-  it("keeps a repeat at midnight when its day is listed without a time", () => {
-    const midnight = ["DTSTART:20261102T000000Z", "DTEND:20261102T010000Z"];
-    expect(times(...midnight, "RRULE:FREQ=DAILY;COUNT=2", "RDATE;VALUE=DATE:20261103")).toContain("03T00:00 to 03T01:00");
+  it("shows a day listed without a time at the event's usual time, once", () => {
+    expect(times(...newYork, "RDATE;VALUE=DATE:20261105")).toEqual(["03T01:00 to 03T02:00", "06T01:00 to 06T02:00"]);
+    expect(times(...utc, "RDATE;VALUE=DATE:20261105,20261106", "EXDATE;VALUE=DATE:20261106")).toEqual([
+      "02T09:00 to 02T10:00",
+      "05T09:00 to 05T10:00"
+    ]);
+    const midnight = ["DTSTART:20261102T000000Z", "DTEND:20261102T010000Z", "RRULE:FREQ=DAILY;COUNT=2"];
+    expect(times(...midnight, "RDATE;VALUE=DATE:20261103", "RDATE:20261103T000000Z")).toEqual([
+      "02T00:00 to 02T01:00",
+      "03T00:00 to 03T01:00"
+    ]);
   });
 
   it("leaves out a removed date that is listed and also given by the rule or the start", () => {
