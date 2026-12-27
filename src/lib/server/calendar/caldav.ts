@@ -228,8 +228,9 @@ export const fetchCalendarEvents = Effect.fnUntraced(function* (
  * Turns a CalDAV REPORT multistatus body into busy slots overlapping the range.
  * Pure and synchronous; only times leave this function, never event details.
  * Returns `undefined`, not "no busy times", when the body is not a calendar
- * reply (empty, or a maintenance page), is incomplete, or has no readable event.
- * Calls `onUnreadable` for each event it had to leave out, or whose repeats it couldn't all follow.
+ * reply (empty, or a maintenance page), is incomplete, has no readable event, or
+ * has a series with too many repeats to follow.
+ * Calls `onUnreadable` for each event it had to leave out.
  */
 export function parseSlots(
   xmlText: string,
@@ -288,6 +289,9 @@ export function parseSlots(
     });
   };
 
+  // Set when a series was not followed to the end of the range: any date could be missing a busy time.
+  let cutOff = false;
+
   const instant = (time: ICAL.Time) => time.toJSDate().getTime();
 
   /** Adds an event, or every repeat of it except the ones in `overrides`, which are added on their own. */
@@ -324,7 +328,7 @@ export function parseSlots(
       iterations += 1;
       if (iterations > 10000) {
         console.warn("Stopped expanding recurring event after 10000 occurrences");
-        onUnreadable?.(); // Its later repeats are missing, so other dates may not be free.
+        cutOff = true;
         break;
       }
     }
@@ -387,6 +391,6 @@ export function parseSlots(
     else onUnreadable?.();
   }
 
-  if (!readable) return undefined;
+  if (!readable || cutOff) return undefined;
   return slots.sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
 }

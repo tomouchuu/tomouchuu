@@ -513,7 +513,7 @@ const takeShots = async (browser: Browser, base: string) => {
         page
           .locator(selector)
           .first()
-          .waitFor({ timeout: 10_000 })
+          .waitFor({ timeout: 5_000 })
           .catch(() => problems.push(`the screenshot ${name} was taken without ${selector}`)),
       ),
     );
