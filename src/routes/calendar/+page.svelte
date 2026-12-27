@@ -48,13 +48,19 @@
     browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   });
 
+  const viewerTimezone = $derived(parseTimezoneQuery(page.url.searchParams) ?? browserZone ?? LONDON);
+
+  // The latest date the API has answered with, because a page left open overnight has yesterday's.
+  // It never goes back: the month decides what is asked for, so the two could change each other forever.
+  let answeredToday = $state("");
+  const today = $derived(answeredToday > data.today ? answeredToday : data.today);
+
   // A link to a month that isn't shown opens the current one.
-  const months = $derived(getVisibleMonths(getVisibleDates(data.today)));
+  const months = $derived(getVisibleMonths(getVisibleDates(today), viewerTimezone));
   const currentMonth = $derived.by(() => {
     const asked = parseMonthQuery(page.url.searchParams.get(MONTH_PARAM));
     return asked && asked >= months.first && asked <= months.last ? asked : months.first;
   });
-  const viewerTimezone = $derived(parseTimezoneQuery(page.url.searchParams) ?? browserZone ?? LONDON);
   const range = $derived(getMonthRange(currentMonth));
 
   const slotsQuery = createQuery(() => ({
@@ -64,6 +70,10 @@
     staleTime: 60_000,
     retry: false,
   }));
+  $effect(() => {
+    const answer = slotsQuery.data?.today;
+    if (answer && answer > answeredToday) answeredToday = answer;
+  });
 
   let selectedDate = $state<Date | null>(null);
   let drawerOpen = $state(false);
@@ -75,12 +85,16 @@
   });
 
   const slots = $derived(slotsQuery.data?.slots ?? []);
-  // The answer's own date, because a page left open overnight has yesterday's.
-  const visible = $derived(getVisibleDates(slotsQuery.data?.today ?? data.today));
-  const shownDate = $derived(selectedDate && isVisibleDay(selectedDate, visible, viewerTimezone) ? selectedDate : null);
+  // The answer's own date: its busy times only cover the dates that count from it.
+  const visible = $derived(getVisibleDates(slotsQuery.data?.today ?? today));
+  const gridDays = $derived(getDaysInMonth(currentMonth));
+  // Only a day in the grid: the busy times of any other day are not loaded, so it would look free.
+  const shownDate = $derived(
+    gridDays.find(({ date }) => selectedDate && isSameDay(date, selectedDate) && isVisibleDay(date, visible, viewerTimezone))?.date ?? null,
+  );
 
   const days = $derived(
-    getDaysInMonth(currentMonth).map(({ date, isCurrentMonth }): MonthGridDay => {
+    gridDays.map(({ date, isCurrentMonth }): MonthGridDay => {
       const key = getDateKey(date);
       const isVisible = isVisibleDay(date, visible, viewerTimezone);
       return {

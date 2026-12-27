@@ -16,13 +16,14 @@ describe("/+page.svelte", () => {
 
     const heading = page.getByRole("heading", { level: 1 });
     await expect.element(heading).toBeInTheDocument();
+    await expect.element(page.getByRole("img", { name: "Thomas", exact: true })).toBeInTheDocument();
   });
 
   it("should render description paragraphs with work title and location", async () => {
     render(PageTestWrapper);
 
     const workTitle = page.getByText("Software Engineer");
-    const location = page.getByText("Tokyo, Japan");
+    const location = page.getByText("Currently in Tokyo");
 
     await expect.element(workTitle).toBeInTheDocument();
     await expect.element(location).toBeInTheDocument();
@@ -51,6 +52,10 @@ describe("/+page.svelte", () => {
     const calendar = page.getByRole("link", { name: "カレンダー" });
     await expect.element(calendar).toBeInTheDocument();
     await expect.element(calendar).toHaveAttribute("href", "/calendar");
+
+    await expect.element(page.getByText("現在Tokyoにいます")).toBeInTheDocument();
+    await expect.element(page.getByTitle("オンライン")).toBeInTheDocument();
+    await expect.element(page.getByRole("link", { name: "メールを送る" })).toBeInTheDocument();
 
     const about = page.getByRole("link", { name: "概要" });
     await expect.element(about).toHaveAttribute("href", "/about");

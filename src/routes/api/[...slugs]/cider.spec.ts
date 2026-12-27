@@ -125,6 +125,14 @@ describe("fetchCider", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("doesn't wait for another request's unfinished lookup", async () => {
+    fetchMock.mockReturnValueOnce(new Promise(() => {})); // cancelled with its visitor: never settles
+    fetchMock.mockResolvedValueOnce(jsonResponse(ciderPlayingBody));
+
+    void getCiderNowPlaying();
+    await expect(getCiderNowPlaying()).resolves.toMatchObject({ track: { name: "On Video" } });
+  });
+
   it("caches failures for the same window", async () => {
     fetchMock.mockRejectedValue(new TypeError("fetch failed"));
 

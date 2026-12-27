@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { ClassValue } from "svelte/elements";
+  import { m } from "#lib/paraglide/messages.js";
 
   interface Props {
     class?: ClassValue;
@@ -7,6 +8,12 @@
   }
 
   const { status, class: className }: Props = $props();
+  const labels = {
+    online: () => m.status_online(),
+    idle: () => m.status_idle(),
+    dnd: () => m.status_dnd(),
+    offline: () => m.status_offline(),
+  };
   let colorClasses = $derived(status === "online" ? "bg-green-500" : status === "idle" ? "bg-yellow-500" : status === "dnd" ? "bg-red-500" : "border-4 border-muted-foreground bg-background");
 </script>
 
@@ -21,6 +28,6 @@
   {/if}
   <span
     class={["relative inline-flex size-6 rounded-full ring-4 ring-(--ring-inner) shadow-md", colorClasses]}
-    title={status}
+    title={labels[status]()}
   ></span>
 </div>

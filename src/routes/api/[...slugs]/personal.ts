@@ -1,25 +1,30 @@
 import { Elysia } from "elysia";
 
 const discordId = "105753535659921408";
+/** Give up on Lanyard after this long, so the hardcoded data isn't held up. */
+const LANYARD_TIMEOUT_MS = 3_000;
 
 export type DiscordStatus = "online" | "idle" | "dnd" | "offline";
 
 export type DiscordPresence = {
   image?: string;
   status?: DiscordStatus;
+  /** Just the place, such as `Tokyo`; the page adds the words around it. */
   location?: string;
 };
 
 const discordStatuses: readonly string[] = ["online", "idle", "dnd", "offline"];
 
 /**
- * Fetches Discord presence from Lanyard. Never throws: any failure (network error,
+ * Fetches Discord presence from Lanyard. Never throws: any failure (network error, timeout,
  * non-OK response, `success: false`, missing fields) yields an empty presence so
  * the hardcoded profile data can still be served.
  */
 export async function fetchDiscordPresence(): Promise<DiscordPresence> {
   try {
-    const response = await fetch(`https://api.lanyard.rest/v1/users/${discordId}`);
+    const response = await fetch(`https://api.lanyard.rest/v1/users/${discordId}`, {
+      signal: AbortSignal.timeout(LANYARD_TIMEOUT_MS),
+    });
     if (!response.ok) {
       return {};
     }
@@ -41,7 +46,7 @@ export async function fetchDiscordPresence(): Promise<DiscordPresence> {
       status: typeof status === "string" && discordStatuses.includes(status)
         ? (status as DiscordStatus)
         : undefined,
-      location: typeof location === "string" && location ? `Currently in ${location}` : undefined,
+      location: typeof location === "string" && location ? location : undefined,
     };
   } catch {
     return {};

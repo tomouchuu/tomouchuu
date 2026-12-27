@@ -187,6 +187,35 @@ describe("/calendar/+page.svelte", () => {
     await expect.element(day("Wednesday, November 11, 2026")).toHaveAttribute("aria-current", "date");
   });
 
+  it("moves the months with the date of the answer, asking once for each", async () => {
+    const fetchMock = stubCalendarApi(() => Response.json({ slots: [], today: "2026-12-01" }));
+    render(CalendarPage);
+
+    // Loaded in November, which has no days left to show.
+    await expect.element(page.getByRole("heading", { level: 2, name: "December 2026" })).toBeInTheDocument();
+    await expect.element(page.getByRole("button", { name: "Previous month" })).toHaveAttribute("aria-disabled", "true");
+    await expect.element(day("Tuesday, December 1, 2026")).toHaveAttribute("aria-current", "date");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("never says a busy day of another month has no busy times", async () => {
+    // Like the API, only the busy times of the dates asked for.
+    const fetchMock = stubCalendarApi(ok);
+    fetchMock.mockImplementation(async (input) => {
+      const asked = new URL(String(input), location.href).searchParams.get("start") ?? "";
+      return Response.json({ slots: slots.filter(({ end }) => end > asked), today: "2026-11-10" });
+    });
+    render(CalendarPage);
+    const sidebar = page.getByRole("complementary");
+
+    await day("Tuesday, November 10, 2026, busy").click();
+    await expect.element(sidebar.getByText("9:00 AM – 10:00 AM")).toBeInTheDocument();
+    await page.getByRole("button", { name: "Next month" }).click();
+
+    await expect.element(day("Thursday, December 10, 2026")).toBeInTheDocument();
+    await expect.element(sidebar.getByText("Select a day to view availability")).toBeInTheDocument();
+  });
+
   it("opens the day in a drawer on a phone", async () => {
     await page.viewport(390, 844);
     stubCalendarApi(ok);

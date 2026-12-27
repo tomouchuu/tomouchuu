@@ -229,7 +229,7 @@ export const fetchCalendarEvents = Effect.fnUntraced(function* (
  * Pure and synchronous; only times leave this function, never event details.
  * Returns `undefined`, not "no busy times", when the body is not a calendar
  * reply (empty, or a maintenance page), is incomplete, or has no readable event.
- * Calls `onUnreadable` for each event it had to leave out.
+ * Calls `onUnreadable` for each event it had to leave out, or whose repeats it couldn't all follow.
  */
 export function parseSlots(
   xmlText: string,
@@ -272,6 +272,9 @@ export function parseSlots(
     if (startMs >= rangeEndMs || endMs <= rangeStartMs) return;
 
     const allDay = startTime.isDate && endTime.isDate;
+    // A timed event without an end or a length takes no time, so it isn't busy.
+    if (!allDay && endMs <= startMs) return;
+
     slots.push({
       start: start.toISOString(),
       end: end.toISOString(),
@@ -321,6 +324,7 @@ export function parseSlots(
       iterations += 1;
       if (iterations > 10000) {
         console.warn("Stopped expanding recurring event after 10000 occurrences");
+        onUnreadable?.(); // Its later repeats are missing, so other dates may not be free.
         break;
       }
     }

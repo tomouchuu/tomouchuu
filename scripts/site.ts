@@ -285,8 +285,9 @@ const checkResponses = async (base: string) => {
 /** Asks as a visitor to `host` would; `fetch` doesn't allow setting that header. */
 const getAs = (base: string, path: string, host: string, cookie = "") =>
   new Promise<{ status: number; body: string }>((resolve, reject) => {
-    httpRequest(base + path, { headers: { host, cookie }, timeout: 20_000 }, (response) => {
+    httpRequest(base + path, { headers: { host, cookie }, signal: AbortSignal.timeout(20_000) }, (response) => {
       let body = "";
+      response.on("error", reject);
       response.on("data", (chunk) => (body += chunk));
       response.on("end", () => resolve({ status: response.statusCode ?? 0, body }));
     })
@@ -452,17 +453,22 @@ const checkInBrowser = async (browser: Browser, base: string, name: string, view
 };
 
 type Theme = "light" | "dark";
-type Shot = { name: string; path: string; viewport: { width: number; height: number }; theme: Theme; approved?: [section: string, caption: string] };
+type Shot = { name: string; path: string; viewport: { width: number; height: number }; theme: Theme; ready: string[]; approved?: [section: string, caption: string] };
 
 const SHOTS: Shot[] = (["light", "dark"] as const).flatMap((theme): Shot[] => {
   const Theme = theme === "light" ? "Light" : "Dark";
+  // What each page shows once its data is in. The portrait is hidden on About on a phone.
+  const portrait = "main [data-slot=avatar-image]";
+  const home = [portrait, "a.socials", "text=Example track"];
+  const about = ["main ol.ribbon li"]; // not the breadcrumb
+  const calendar = ["button[data-day]"];
   return [
-    { name: `home-desktop-${theme}`, path: "/", viewport: { width: 1440, height: 900 }, theme, approved: ["3. Home fits", `1440×900 ${theme}`] },
-    { name: `home-phone-${theme}`, path: "/", viewport: PHONE, theme, approved: ["3. Home on a phone", `390×844 ${theme}`] },
-    { name: `about-desktop-${theme}`, path: "/about", viewport: { width: 1280, height: 800 }, theme, approved: ["About, desktop", Theme] },
-    { name: `about-phone-${theme}`, path: "/about", viewport: PHONE, theme, approved: ["About, mobile", Theme] },
-    { name: `calendar-desktop-${theme}`, path: "/calendar", viewport: { width: 1280, height: 800 }, theme },
-    { name: `calendar-phone-${theme}`, path: "/calendar", viewport: PHONE, theme },
+    { name: `home-desktop-${theme}`, path: "/", viewport: { width: 1440, height: 900 }, theme, ready: home, approved: ["3. Home fits", `1440×900 ${theme}`] },
+    { name: `home-phone-${theme}`, path: "/", viewport: PHONE, theme, ready: home, approved: ["3. Home on a phone", `390×844 ${theme}`] },
+    { name: `about-desktop-${theme}`, path: "/about", viewport: { width: 1280, height: 800 }, theme, ready: [portrait, ...about], approved: ["About, desktop", Theme] },
+    { name: `about-phone-${theme}`, path: "/about", viewport: PHONE, theme, ready: about, approved: ["About, mobile", Theme] },
+    { name: `calendar-desktop-${theme}`, path: "/calendar", viewport: { width: 1280, height: 800 }, theme, ready: calendar },
+    { name: `calendar-phone-${theme}`, path: "/calendar", viewport: PHONE, theme, ready: calendar },
   ];
 });
 
@@ -496,11 +502,22 @@ const nowPlaying = {
 const takeShots = async (browser: Browser, base: string) => {
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT);
-  const take = async (sheet: Page, { name, path, viewport, theme, approved }: Shot) => {
+  const take = async (sheet: Page, { name, path, viewport, theme, ready, approved }: Shot) => {
     const page = await browser.newPage({ viewport, colorScheme: theme, reducedMotion: "reduce", locale: "en-GB", timezoneId: "Europe/London" });
     // Fixed data, so a difference from the approved picture is a difference in the page.
     await page.route("**/api/nowplaying", (route) => route.fulfill({ json: nowPlaying }));
-    await page.goto(base + path, { waitUntil: "networkidle" });
+    // Not `networkidle`: Home asks a live service, and a slow answer would end the run.
+    await page.goto(base + path, { waitUntil: "load" });
+    await Promise.all(
+      ready.map((selector) =>
+        page
+          .locator(selector)
+          .first()
+          .waitFor({ timeout: 10_000 })
+          .catch(() => problems.push(`the screenshot ${name} was taken without ${selector}`)),
+      ),
+    );
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     // The stage backdrop is fixed to the window, so grow the window to the page instead of stitching.
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     await page.setViewportSize({ width: viewport.width, height: Math.max(height, viewport.height) });
@@ -548,8 +565,9 @@ if (isPreviewBuild) {
   scan("the Worker's logs", worker.output.join(""));
   finish("Sample calendar check passed: the preview build shows made-up times and never contacts Fastmail.");
 }
-const browser = await chromium.launch();
+let browser: Browser | undefined;
 try {
+  browser = await chromium.launch();
   await checkSampleTimes(worker.base, PREVIEW_HOST);
   await checkFailures(worker.base);
   await checkSimultaneousRequests(worker.base);
@@ -562,7 +580,7 @@ try {
   await checkInBrowser(browser, worker.base, "phone", PHONE);
   if (process.argv.includes("--shots")) await takeShots(browser, worker.base);
 } finally {
-  await browser.close();
+  await browser?.close();
   worker.stop();
   fastmail.close();
 }

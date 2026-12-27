@@ -1,8 +1,12 @@
 <script lang="ts">
+  import { m } from '#lib/paraglide/messages.js';
   import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
   import Button from "#lib/components/ui/button/button.svelte";
 
   let locale = getLocale();
+
+  const names = [m.language_en(), m.language_ja()];
+  const [current, next] = locale === "ja" ? names.reverse() : names;
 
   const toggleLanguage = () => {
     if (locale === "ja") {
@@ -18,6 +22,7 @@
   onclick={toggleLanguage}
   size="icon"
   variant="outline"
+  aria-label={m.language_toggle_label({ current, next })}
 >
   {locale === "ja" ? "🇯🇵" : "🇬🇧"}
 </Button>

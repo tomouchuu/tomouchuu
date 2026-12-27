@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { fetchPersonalData, type WorkItem } from '#lib/queries/personal.ts'
+  import { m } from '#lib/paraglide/messages.js';
   import { Skeleton } from '#lib/components/ui/skeleton/index.js';
   import Sparkle from '#lib/components/sparkle/index.svelte';
 
@@ -30,7 +31,7 @@
 </script>
 
 <div>
-  <h2 class="idol-title inline-block text-2xl font-extrabold tracking-tight">History</h2>
+  <h2 class="idol-title inline-block text-2xl font-extrabold tracking-tight">{m.timeline_title()}</h2>
   <div class="idol-ribbon h-1 w-14 rounded-full mt-1 mb-6" aria-hidden="true"></div>
 
   {#if status === 'pending'}
@@ -50,7 +51,7 @@
       </div>
     </div>
   {:else if status === 'error'}
-    <p>Could not load timeline.</p>
+    <p>{m.timeline_error()}</p>
   {:else}
     <!-- Stepped list threaded on a pastel ribbon, one star per stop. -->
     <ol class="ribbon relative ml-3">

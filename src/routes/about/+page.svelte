@@ -50,7 +50,7 @@
       <Sparkle shape="star" class="absolute -bottom-2 -right-2 hidden size-5 text-idol-lilac drop-shadow-sm md:block" />
       <div class="portrait-ring hidden sm:block sm:float-right sm:ml-5 mb-4 rounded-full p-1" style="view-transition-name: thomas-image">
         <Avatar class="w-36 h-36 lg:w-40 lg:h-40 border-4 border-(--ring-inner)">
-          <AvatarImage src={thomasImage} />
+          <AvatarImage src={thomasImage} alt={m.thomas()} />
           <AvatarFallback>TM</AvatarFallback>
         </Avatar>
       </div>
@@ -62,7 +62,7 @@
       </p>
       <p class="my-4">{m.about_p5()}</p>
       <p class="my-4">
-        {m.about_p6_before()}<a class="idol-link" href="https://tomestone.gg/character/16899179/tomo-uchuu" title="Tomo's FF14 character">{m.about_p6_link()}</a>{m.about_p6_after()}
+        {m.about_p6_before()}<a class="idol-link" href="https://tomestone.gg/character/16899179/tomo-uchuu" title={m.about_p6_link_title()}>{m.about_p6_link()}</a>{m.about_p6_after()}
       </p>
       <p class="my-4">
         {m.about_p7_before()}<em>{m.about_p7_emphasis()}</em>{m.about_p7_after()}

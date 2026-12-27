@@ -9,7 +9,7 @@
 export const CIDER_LINK_URL = "https://exp-rise.cider.sh/api/v2/link/public/zohGdN0M9OCYDqrQmSscpA";
 /** Give up on Cider after this long and fall back to ListenBrainz. */
 const CIDER_TIMEOUT_MS = 3_000;
-/** Cider is requested at most once per this window per Worker isolate. */
+/** How long each Worker isolate keeps Cider's answer. */
 export const CIDER_CACHE_TTL_MS = 5_000;
 /** Artwork edge in px substituted into Cider's `{w}x{h}` template (shown at 48 CSS px, so this covers 3x+ screens). */
 const ARTWORK_SIZE = 300;
@@ -162,17 +162,16 @@ export async function fetchCider(): Promise<NowPlaying | null> {
   return parseCider(body);
 }
 
-// Per-isolate cache of the in-flight or settled Cider lookup, so concurrent
-// and repeated requests share one upstream call per window (failures included).
-let cached: { value: Promise<NowPlaying | null>; expiresAt: number } | null = null;
+// Per-isolate cache of finished lookups only (failures included). A pending one belongs to the
+// request that started it: Workers can cancel it with that request, and others would wait forever.
+let cached: { value: NowPlaying | null; expiresAt: number } | null = null;
 
-/** Cider's current track, requesting Cider at most once per `CIDER_CACHE_TTL_MS`. */
-export function getCiderNowPlaying(): Promise<NowPlaying | null> {
-  const now = Date.now();
-  if (!cached || cached.expiresAt <= now) {
-    cached = { value: fetchCider(), expiresAt: now + CIDER_CACHE_TTL_MS };
-  }
-  return cached.value;
+/** Cider's current track, kept for `CIDER_CACHE_TTL_MS`. Simultaneous requests each do their own lookup. */
+export async function getCiderNowPlaying(): Promise<NowPlaying | null> {
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  const value = await fetchCider();
+  cached = { value, expiresAt: Date.now() + CIDER_CACHE_TTL_MS };
+  return value;
 }
 
 /** Clears the in-memory cache. Exported for tests. */

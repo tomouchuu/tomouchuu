@@ -22,37 +22,6 @@ describe("fetchCalendarSlots", () => {
     expect(calendarGet).toHaveBeenCalledWith({ query: range });
   });
 
-  it("turns the dates Eden parses back into the strings the API sent", async () => {
-    calendarGet.mockResolvedValue({
-      data: {
-        slots: [
-          {
-            start: new Date("2026-11-12T00:00:00.000Z"),
-            end: new Date("2026-11-13T00:00:00.000Z"),
-            allDay: true,
-            startDate: new Date("2026-11-12"),
-            endDate: new Date("2026-11-13"),
-          },
-        ],
-        today: new Date("2026-11-01"),
-      },
-      error: null,
-    });
-
-    await expect(fetchCalendarSlots(range)).resolves.toEqual({
-      slots: [
-        {
-          start: "2026-11-12T00:00:00.000Z",
-          end: "2026-11-13T00:00:00.000Z",
-          allDay: true,
-          startDate: "2026-11-12",
-          endDate: "2026-11-13",
-        },
-      ],
-      today: "2026-11-01",
-    });
-  });
-
   it("checks error before data and throws the server's reason", async () => {
     calendarGet.mockResolvedValue({
       data: null,

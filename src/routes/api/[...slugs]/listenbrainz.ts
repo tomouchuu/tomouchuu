@@ -5,6 +5,8 @@ const LISTENBRAINZ_API_URL = "https://api.listenbrainz.org/1";
 const LISTENBRAINZ_USER = "tomouchuu";
 // ListenBrainz asks clients to identify themselves as `Name/version ( contact )`.
 const USER_AGENT = "tomouchuu-site/1.0 ( https://tomo.uchuu.dev )";
+/** Give up on each ListenBrainz request after this long. */
+const TIMEOUT_MS = 3_000;
 const CACHE_TTL_MS = 30_000;
 const CACHE_CONTROL = `public, max-age=${CACHE_TTL_MS / 1000}`;
 
@@ -58,7 +60,7 @@ const musicBrainzUrl = (kind: "recording" | "artist" | "release", mbid: unknown)
 
 /**
  * Fetches a ListenBrainz user endpoint and returns its `payload`. Throws
- * `ListenBrainzError` on network failures, non-OK responses, non-JSON bodies
+ * `ListenBrainzError` on network failures, timeouts, non-OK responses, non-JSON bodies
  * and bodies without a `payload` object.
  */
 export async function callListenBrainz(path: string): Promise<Json> {
@@ -66,7 +68,10 @@ export async function callListenBrainz(path: string): Promise<Json> {
 
   let response: Response;
   try {
-    response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+    response = await fetch(url, {
+      headers: { "User-Agent": USER_AGENT },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
   } catch (cause) {
     console.error(`[listenbrainz] ${path} request failed`, {
       reason: cause instanceof Error ? cause.message : String(cause),
