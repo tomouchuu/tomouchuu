@@ -89,7 +89,7 @@
           {@render part(current.track, 'font-extrabold')}
         </span>
         <span class="mt-1.5 block">
-          {byArtists[0]}<span class="text-foreground">{#each current.artists as artist, index (index)}{#if index > 0},&#32;{/if}{@render part(artist)}{/each}</span>{byArtists[1]}
+          {byArtists[0]}<span class="text-foreground">{#each current.artists as artist, index (index)}{index > 0 ? ', ' : ''}{@render part(artist)}{/each}</span>{byArtists[1]}
         </span>
         {#if current.album}
           <span class="block">
