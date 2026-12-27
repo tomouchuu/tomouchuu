@@ -308,15 +308,14 @@ describe("parseSlots: recurring events", () => {
     ]);
   });
 
-  it("reports a series with too many repeats to follow, instead of calling its dates free", () => {
+  it("gives no answer when a series has too many repeats to follow, whatever else is busy", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const onUnreadable = vi.fn();
     const xml = report(
-      vcalendar(vevent("hourly", "DTSTART:20250101T000000Z", "DTEND:20250101T003000Z", "RRULE:FREQ=HOURLY"))
+      vcalendar(vevent("hourly", "DTSTART:20250101T000000Z", "DTEND:20250101T003000Z", "RRULE:FREQ=HOURLY")),
+      vcalendar(vevent("once", "DTSTART:20261202T090000Z", "DTEND:20261202T100000Z"))
     );
 
-    parseSlots(xml, new Date("2026-12-01T00:00:00Z"), new Date("2026-12-08T00:00:00Z"), onUnreadable);
-    expect(onUnreadable).toHaveBeenCalled();
+    expect(parseSlots(xml, new Date("2026-12-01T00:00:00Z"), new Date("2026-12-08T00:00:00Z"))).toBeUndefined();
   });
 });
 

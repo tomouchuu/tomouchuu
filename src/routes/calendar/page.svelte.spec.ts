@@ -231,6 +231,23 @@ describe("/calendar/+page.svelte", () => {
     await expect.element(drawer).not.toBeInTheDocument();
   });
 
+  it("doesn't reopen a day's drawer when its month comes back", async () => {
+    await page.viewport(390, 844);
+    stubCalendarApi(ok);
+    render(CalendarPage);
+    await day("Tuesday, November 10, 2026, busy").click();
+    await expect.element(page.getByRole("dialog")).toBeVisible();
+
+    // The phone's Back and Forward buttons, which work while the drawer is open.
+    setMockUrl("/calendar?month=2027-01&timezone=Europe/London");
+    await expect.element(page.getByRole("heading", { level: 2, name: "January 2027" })).toBeInTheDocument();
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    setMockUrl("/calendar?month=2026-11&timezone=Europe/London");
+
+    await expect.element(day("Tuesday, November 10, 2026, busy")).toBeInTheDocument();
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("shows the error state with the server's reason and can retry", async () => {
     const fetchMock = stubCalendarApi(() =>
       Response.json({ error: "Calendar service is not configured" }, { status: 503 }),

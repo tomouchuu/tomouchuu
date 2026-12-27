@@ -93,6 +93,11 @@
     gridDays.find(({ date }) => selectedDate && isSameDay(date, selectedDate) && isVisibleDay(date, visible, viewerTimezone))?.date ?? null,
   );
 
+  // Changing month can take the day away; coming back must not open its drawer again.
+  $effect(() => {
+    if (!shownDate) drawerOpen = false;
+  });
+
   const days = $derived(
     gridDays.map(({ date, isCurrentMonth }): MonthGridDay => {
       const key = getDateKey(date);
@@ -126,6 +131,12 @@
       reset: false,
       replace,
     });
+  }
+
+  function changeTimezone(timeZone: string) {
+    // The new zone can have an earlier last month.
+    const { last } = getVisibleMonths(getVisibleDates(today), timeZone);
+    updateCalendarUrl({ timeZone, monthDate: currentMonth > last ? last : currentMonth, replace: true });
   }
 
   const showMonth = (offset: number) =>
@@ -167,7 +178,7 @@
     <TimezoneSelect
       value={viewerTimezone}
       {browserZone}
-      onchange={(timeZone) => updateCalendarUrl({ timeZone, replace: true })}
+      onchange={changeTimezone}
     />
   </header>
 
