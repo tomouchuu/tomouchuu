@@ -100,6 +100,8 @@ describe("/about/+page.svelte", () => {
 
       const tomestone = page.getByRole("link", { name: "こちら", exact: true });
       await expect.element(tomestone).toHaveAttribute("href", tomestoneHref);
+      await expect.element(tomestone).toHaveAttribute("title", "TomoのFF14キャラクター");
+      await expect.element(page.getByRole("heading", { name: "経歴" })).toBeInTheDocument();
     });
 
     it("should emphasise もうすぐ", async () => {

@@ -4,6 +4,7 @@
 
   import { Skeleton } from '#lib/components/ui/skeleton/index.js';
   import Sparkle from '#lib/components/sparkle/index.svelte';
+  import { m } from '#lib/paraglide/messages.js';
   import { cn } from '#lib/utils.ts';
   import {
     fetchNowPlaying,
@@ -25,6 +26,11 @@
 
   // Remembers an artwork URL that failed to load, so we show the icon instead.
   let failedArtworkUrl = $state<string | undefined>();
+
+  // The names are links, so each translated phrase is split where they go.
+  const GAP = '\uFFFC';
+  const byArtists = m.now_playing_by({ artists: GAP }).split(GAP);
+  const fromAlbum = m.now_playing_from({ album: GAP }).split(GAP);
 </script>
 
 {#snippet part(link: NowPlayingLink, className = '')}
@@ -48,11 +54,11 @@
 
   <div class="artwork relative flex-none">
     <div class="artwork-glow" aria-hidden="true"></div>
-    {#if nowPlaying.status === 'success' && nowPlaying.data?.artworkUrl && nowPlaying.data.artworkUrl !== failedArtworkUrl}
+    {#if nowPlaying.data?.artworkUrl && nowPlaying.data.artworkUrl !== failedArtworkUrl}
       {@const artworkUrl = nowPlaying.data.artworkUrl}
       <img
         src={artworkUrl}
-        alt={nowPlaying.data.album ? `${nowPlaying.data.album.name} cover` : `${nowPlaying.data.track.name} cover`}
+        alt={m.now_playing_cover({ name: (nowPlaying.data.album ?? nowPlaying.data.track).name })}
         width="48"
         height="48"
         loading="lazy"
@@ -69,41 +75,38 @@
   </div>
 
   <div class="min-w-0 w-full sm:flex-1">
-    {#if nowPlaying.status === 'pending'}
-      <div class="flex flex-col items-start gap-2">
-        <Skeleton class="h-5 w-24 rounded-full" />
-        <Skeleton class="h-8 w-full rounded-lg" />
-        <Skeleton class="h-4 w-2/3 rounded-full" />
-      </div>
-    {:else if nowPlaying.status === 'error'}
-      <p class="text-left">Could not load ListenBrainz data</p>
-    {:else if !nowPlaying.data}
-      <p class="text-left">Nothing played recently</p>
-    {:else}
+    <!-- The data first: after a failed refresh the last track is still there. -->
+    {#if nowPlaying.data}
       {@const current = nowPlaying.data}
       <p class="text-left min-w-0 break-words text-base leading-snug text-muted-foreground">
         <span class="label mb-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium tracking-wide">
           {#if current.nowPlaying}
             <span class="equaliser" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           {/if}
-          <span>{current.nowPlaying ? 'Now playing' : 'Last played'}:</span>
+          <span>{current.nowPlaying ? m.now_playing_now() : m.now_playing_last()}</span>
         </span>
         <span class="block text-lg sm:text-2xl leading-tight font-extrabold text-foreground">
           {@render part(current.track, 'font-extrabold')}
         </span>
         <span class="mt-1.5 block">
-          by
-          <span class="text-foreground">
-            {#each current.artists as artist, index (index)}{#if index > 0},&#32;{/if}{@render part(artist)}{/each}
-          </span>
+          {byArtists[0]}<span class="text-foreground">{#each current.artists as artist, index (index)}{#if index > 0},&#32;{/if}{@render part(artist)}{/each}</span>{byArtists[1]}
         </span>
         {#if current.album}
           <span class="block">
-            from
-            <span class="text-foreground">{@render part(current.album)}</span>
+            {fromAlbum[0]}<span class="text-foreground">{@render part(current.album)}</span>{fromAlbum[1]}
           </span>
         {/if}
       </p>
+    {:else if nowPlaying.status === 'pending'}
+      <div class="flex flex-col items-start gap-2">
+        <Skeleton class="h-5 w-24 rounded-full" />
+        <Skeleton class="h-8 w-full rounded-lg" />
+        <Skeleton class="h-4 w-2/3 rounded-full" />
+      </div>
+    {:else if nowPlaying.status === 'error'}
+      <p class="text-left">{m.now_playing_error()}</p>
+    {:else}
+      <p class="text-left">{m.now_playing_nothing()}</p>
     {/if}
   </div>
 </div>

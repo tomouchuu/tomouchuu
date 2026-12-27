@@ -49,6 +49,20 @@ describe("calendar dates", () => {
     expect(end.toISOString()).toBe("2026-10-26T00:00:00.000Z");
   });
 
+  it.each([
+    // The clocks go forward at midnight, so the day starts at 1:00.
+    ["America/Havana", new Date(2027, 2, 14), "2027-03-14T05:00:00.000Z"],
+    ["Atlantic/Azores", new Date(2027, 2, 28), "2027-03-28T01:00:00.000Z"],
+    ["Africa/Cairo", new Date(2027, 3, 30), "2027-04-29T22:00:00.000Z"],
+    // They go back over midnight, which happens twice: the day starts at the first.
+    ["America/Havana", new Date(2026, 10, 1), "2026-11-01T04:00:00.000Z"],
+  ])("starts the day at its first moment in %s", (zone, date, start) => {
+    const dayBefore = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
+
+    expect(getDayRange(date, zone).start.toISOString()).toBe(start);
+    expect(getDayRange(dayBefore, zone).end.toISOString()).toBe(start);
+  });
+
   it("puts a slot on the day it falls on in the chosen zone and clips it to that day", () => {
     const evening: TimeSlot = { start: "2026-11-15T20:00:00.000Z", end: "2026-11-16T01:00:00.000Z", allDay: false };
 
@@ -116,9 +130,13 @@ describe("visible dates", () => {
   });
 
   it("offers the months that have a visible day", () => {
-    expect(getVisibleMonths(getVisibleDates("2026-12-24"))).toEqual({ first: new Date(2026, 11, 1), last: new Date(2027, 2, 1) });
+    expect(getVisibleMonths(getVisibleDates("2026-12-24"), "Europe/London")).toEqual({ first: new Date(2026, 11, 1), last: new Date(2027, 2, 1) });
     // `until` is 1 March, so February is the last month.
-    expect(getVisibleMonths(getVisibleDates("2026-11-30"))).toEqual({ first: new Date(2026, 10, 1), last: new Date(2027, 1, 1) });
+    expect(getVisibleMonths(getVisibleDates("2026-11-30"), "Europe/London")).toEqual({ first: new Date(2026, 10, 1), last: new Date(2027, 1, 1) });
+    // The last day is 1 March, which zones behind London don't show.
+    const visible = getVisibleDates("2026-12-01");
+    expect(getVisibleMonths(visible, "Europe/London").last).toEqual(new Date(2027, 2, 1));
+    expect(getVisibleMonths(visible, "America/New_York").last).toEqual(new Date(2027, 1, 1));
   });
 
   it("shows the same dates in every zone, except a last day that London's midnight cuts short", () => {

@@ -53,7 +53,7 @@
 
     <div class="portrait-ring relative rounded-full p-1.5 mb-4 short:mb-3" style="view-transition-name: thomas-image">
       <Avatar class="size-40 sm:size-64 short:size-36 border-4 border-(--ring-inner)">
-        <AvatarImage src={thomasImage} />
+        <AvatarImage src={thomasImage} alt={m.thomas()} />
         <AvatarFallback>TM</AvatarFallback>
       </Avatar>
     </div>
@@ -65,7 +65,7 @@
   <h1 class="idol-title text-4xl sm:text-5xl font-extrabold tracking-tight mb-2 pb-1">{m.thomas()}</h1>
   <div class="idol-ribbon h-1 w-24 rounded-full mb-3" aria-hidden="true"></div>
   <p class="text-lg font-medium">{personal.data?.work[0].title}</p>
-  <p class="text-lg text-muted-foreground">{personal.data?.location}</p>
+  <p class="text-lg text-muted-foreground">{personal.data?.location && m.current_location({ location: personal.data.location })}</p>
 
   <div class="mt-4 sm:mt-5 short:mt-3 flex flex-nowrap justify-center items-center gap-3 sm:gap-4 text-sm">
     <a href="/about" class={pageLinkClass}>

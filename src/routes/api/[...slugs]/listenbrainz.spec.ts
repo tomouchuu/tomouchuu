@@ -102,6 +102,7 @@ describe("/listenbrainz/latest", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(PLAYING_NOW_URL, {
       headers: { "User-Agent": "tomouchuu-site/1.0 ( https://tomo.uchuu.dev )" },
+      signal: expect.any(AbortSignal), // the timeout
     });
   });
 

@@ -109,7 +109,10 @@ function getTimeZoneOffsetMs(date: Date, timeZone: string): number {
   return wallTimeAsUtc - date.getTime();
 }
 
-/** The instant a wall-clock time happens in `timeZone` (DST-aware). */
+/**
+ * The instant a wall-clock time happens in `timeZone` (DST-aware). A time the clocks skip moves on
+ * by the skipped hour, so a midnight that doesn't exist gives the first moment of that day.
+ */
 export function zonedTimeToUtc(
   year: number,
   month: number,
@@ -122,14 +125,15 @@ export function zonedTimeToUtc(
 ): Date {
   const utcGuess = new Date(Date.UTC(year, month - 1, day, hour, minute, second, millisecond));
   const offset = getTimeZoneOffsetMs(utcGuess, timeZone);
-  let utcDate = new Date(utcGuess.getTime() - offset);
+  const utcDate = new Date(utcGuess.getTime() - offset);
   const correctedOffset = getTimeZoneOffsetMs(utcDate, timeZone);
+  if (correctedOffset === offset) return utcDate;
 
-  if (correctedOffset !== offset) {
-    utcDate = new Date(utcGuess.getTime() - correctedOffset);
-  }
+  const corrected = new Date(utcGuess.getTime() - correctedOffset);
+  if (getTimeZoneOffsetMs(corrected, timeZone) === correctedOffset) return corrected;
 
-  return utcDate;
+  // Neither offset gives the time asked for: the clocks skip it. The later one is the old offset's.
+  return utcDate > corrected ? utcDate : corrected;
 }
 
 /** Midnight to midnight of a calendar day, as instants in `timeZone`. */
@@ -187,11 +191,12 @@ export function isVisibleDay(date: Date, visible: VisibleDates, timeZone: string
   return key >= visible.first && key < visible.until && getDayRange(date, timeZone).end <= visible.end;
 }
 
-/** The first and last months with a visible day. */
-export function getVisibleMonths(visible: VisibleDates): { first: Date; last: Date } {
+/** The first and last months with a day that `isVisibleDay` in `timeZone`. */
+export function getVisibleMonths(visible: VisibleDates, timeZone: string): { first: Date; last: Date } {
   const [firstYear, firstMonth] = visible.first.split("-").map(Number);
   const [year, month, day] = visible.until.split("-").map(Number);
-  const last = new Date(year, month - 1, day - 1);
+  let last = new Date(year, month - 1, day - 1);
+  if (!isVisibleDay(last, visible, timeZone)) last = new Date(year, month - 1, day - 2);
   return {
     first: new Date(firstYear, firstMonth - 1, 1),
     last: new Date(last.getFullYear(), last.getMonth(), 1),

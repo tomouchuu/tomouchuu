@@ -1,7 +1,8 @@
 import { page } from "vitest/browser";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { createQuery } from "@tanstack/svelte-query";
+import { overwriteGetLocale } from "#lib/paraglide/runtime.js";
 import NowPlaying from "./index.svelte";
 
 vi.mock("@tanstack/svelte-query", () => ({
@@ -31,6 +32,10 @@ const ciderTrack = {
 describe("NowPlaying component", () => {
   beforeEach(() => {
     vi.mocked(createQuery).mockReset();
+  });
+
+  afterEach(() => {
+    overwriteGetLocale(() => "en");
   });
 
   it("shows the Cider track with artwork and Apple Music links", async () => {
@@ -107,6 +112,28 @@ describe("NowPlaying component", () => {
     render(NowPlaying);
 
     await expect.element(page.getByText("Nothing played recently")).toBeInTheDocument();
+  });
+
+  it("keeps the last track when a refresh fails", async () => {
+    mockQuery({ status: "error", data: ciderTrack, error: new Error("boom") });
+
+    render(NowPlaying);
+
+    await expect.element(page.getByRole("link", { name: "On Video" })).toBeInTheDocument();
+    await expect.element(page.getByRole("img", { name: "Primetime cover" })).toBeInTheDocument();
+    await expect.element(page.getByText("Could not load ListenBrainz data")).not.toBeInTheDocument();
+  });
+
+  it("puts the names inside each language's own phrase", async () => {
+    const textOf = (container: HTMLElement) => container.querySelector("p")?.textContent?.replace(/\s+/g, " ").trim();
+    mockQuery({ status: "success", data: ciderTrack });
+    const english = await render(NowPlaying);
+    expect(textOf(english.container)).toMatch(/ by Phoebe Bridgers,.* from Primetime$/);
+    await english.unmount();
+
+    overwriteGetLocale(() => "ja");
+    const japanese = await render(NowPlaying);
+    expect(textOf(japanese.container)).toMatch(/^再生中： On Video アーティスト：Phoebe Bridgers,.* アルバム：Primetime$/);
   });
 
   it("shows an error message when loading fails", async () => {

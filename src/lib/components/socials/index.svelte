@@ -82,6 +82,7 @@
   import HeadphonesIcon from '@lucide/svelte/icons/headphones';
   import MailIcon from '@lucide/svelte/icons/mail';
   import MusicIcon from '@lucide/svelte/icons/music';
+  import { m } from '#lib/paraglide/messages.js';
   import * as Icons from './icons/index.js';
 
   let { socials }: { socials?: Record<string, string> } = $props();
@@ -91,7 +92,7 @@
   const socialArray = $derived(Object.entries(socials ?? {}).map(([key, value]) => {
     const name = key;
     let href = value;
-    let title = `Find me on ${name}`;
+    let title: string = m.social_find_me({ name });
 
     switch (name) {
       case "applemusic":
@@ -99,12 +100,12 @@
         break;
 
       case "listenbrainz":
-        title = "Find me on ListenBrainz";
+        title = m.social_find_me({ name: "ListenBrainz" });
         break;
 
       case "email":
         href = `mailto:${value}`;
-        title = "Email me";
+        title = m.social_email();
         break;
 
       default:

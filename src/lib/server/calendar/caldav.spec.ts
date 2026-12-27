@@ -175,6 +175,17 @@ describe("parseSlots: busy or free", () => {
       timed("2026-11-30T23:30:00.000Z", "2026-12-01T00:30:00.000Z")
     ]);
   });
+
+  it("gives no busy time for a timed event without a length", () => {
+    const xml = report(
+      vcalendar(vevent("no-end", "DTSTART:20261110T090000Z")),
+      vcalendar(vevent("same-end", "DTSTART:20261111T090000Z", "DTEND:20261111T090000Z")),
+      vcalendar(vevent("all-day", "DTSTART;VALUE=DATE:20261112"))
+    );
+
+    const slots = parse(xml, "2026-11-01T00:00:00Z", "2026-12-01T00:00:00Z");
+    expect(slots.map((slot) => slot.startDate)).toEqual(["2026-11-12"]);
+  });
 });
 
 describe("parseSlots: all-day events", () => {
@@ -295,6 +306,17 @@ describe("parseSlots: recurring events", () => {
       timed("2026-11-02T08:00:00.000Z", "2026-11-02T08:15:00.000Z"),
       timed("2026-11-03T08:00:00.000Z", "2026-11-03T08:15:00.000Z")
     ]);
+  });
+
+  it("reports a series with too many repeats to follow, instead of calling its dates free", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onUnreadable = vi.fn();
+    const xml = report(
+      vcalendar(vevent("hourly", "DTSTART:20250101T000000Z", "DTEND:20250101T003000Z", "RRULE:FREQ=HOURLY"))
+    );
+
+    parseSlots(xml, new Date("2026-12-01T00:00:00Z"), new Date("2026-12-08T00:00:00Z"), onUnreadable);
+    expect(onUnreadable).toHaveBeenCalled();
   });
 });
 

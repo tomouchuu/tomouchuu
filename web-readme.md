@@ -27,9 +27,11 @@ The now-playing widget reads `/api/nowplaying`, which needs no API keys or
   non-OK status, unexpected JSON) or reports nothing playing (paused, stopped,
   offline), the route falls back to public ListenBrainz data: playing now,
   then the last listen (`/api/listenbrainz/latest` still serves that alone).
-- **Polling and caching.** Each Worker isolate requests Cider at most once
-  every 5 seconds (in-memory, failures included) and ListenBrainz at most once
-  every 30 seconds; `/api/nowplaying` responds with
+  Each of those requests gets 3 seconds.
+- **Polling and caching.** Each Worker isolate keeps Cider's answer for 5
+  seconds (in-memory, failures included) and ListenBrainz's for 30.
+  Simultaneous requests each do their own lookup, because Workers can't share
+  one between requests. `/api/nowplaying` responds with
   `Cache-Control: public, max-age=5`. The widget polls every 10 seconds and
   stops while the tab is hidden.
 
@@ -102,7 +104,7 @@ zone switch (London, Tokyo or the viewer's own zone), kept in the URL as
   answered with `429` and `Retry-After`. The counts live in memory per isolate,
   so the limit is best-effort.
 - **Errors.** Bad or missing `start`/`end`, an end before the start or a range
-  over 100 days: `400`. If an event can't be read, a range without busy times is
+  over 100 days: `400`. If an event can't be read or repeats more than 10,000 times, a range without busy times is
   a `502` instead of looking free. Fastmail rejecting the credentials: `503`; unreachable
   or an unexpected answer (such as a maintenance page or an empty reply): `502`; over 8 seconds (retries included): `504`.
   Every error body is `{ error }`.

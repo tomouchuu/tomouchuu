@@ -45,11 +45,13 @@ describe("/personal", () => {
 
     const body = await getPersonal();
 
-    expect(fetchMock).toHaveBeenCalledWith("https://api.lanyard.rest/v1/users/105753535659921408");
+    expect(fetchMock).toHaveBeenCalledWith("https://api.lanyard.rest/v1/users/105753535659921408", {
+      signal: expect.any(AbortSignal), // the timeout
+    });
     expectProfileData(body);
     expect(body.image).toBe("https://cdn.discordapp.com/avatars/105753535659921408/abc123.webp?size=256");
     expect(body.status).toBe("online");
-    expect(body.location).toBe("Currently in Tokyo");
+    expect(body.location).toBe("Tokyo");
   });
 
   it("returns profile data when the Lanyard request fails", async () => {

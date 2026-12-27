@@ -8,7 +8,7 @@
 		name: "Thomas Moore",
 		image: "https://example.com/image.jpg",
 		status: "online",
-		location: "Tokyo, Japan",
+		location: "Tokyo",
 		contact: {
 			email: "test@example.com",
 			twitter: "https://twitter.com/test",
