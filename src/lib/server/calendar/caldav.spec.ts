@@ -345,6 +345,25 @@ describe("parseSlots: extra dates and the end of a series", () => {
     ]);
   });
 
+  it("gives a listed period its own length and keeps the other repeats", () => {
+    const periods = "RDATE;VALUE=PERIOD:20261105T110000Z/PT3H,20261103T110000Z/20261103T113000Z";
+    expect(times(...utc, "RRULE:FREQ=WEEKLY;COUNT=2", "RDATE:20261104T090000Z", periods)).toEqual([
+      "02T09:00 to 02T10:00",
+      "03T11:00 to 03T11:30",
+      "04T09:00 to 04T10:00",
+      "05T11:00 to 05T14:00",
+      "09T09:00 to 09T10:00"
+    ]);
+    expect(times(...utc, periods, "EXDATE:20261105T110000Z")).toEqual(["02T09:00 to 02T10:00", "03T11:00 to 03T11:30"]);
+  });
+
+  it("reads a listed period in the event's zone when it names none", () => {
+    expect(times(...newYork, "RDATE;VALUE=PERIOD:20261105T200000/PT3H")).toEqual([
+      "03T01:00 to 03T02:00",
+      "06T01:00 to 06T04:00"
+    ]);
+  });
+
   it("includes the whole last day of a timed series that ends on a date", () => {
     expect(times(...utc, "RRULE:FREQ=DAILY;UNTIL=20261104").at(-1)).toBe("04T09:00 to 04T10:00");
     // 20:00 on the 4th in New York is already the 5th in UTC.
