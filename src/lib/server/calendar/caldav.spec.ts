@@ -327,6 +327,24 @@ describe("parseSlots: extra dates and the end of a series", () => {
       ({ start, end }) => `${start.slice(8, 16)} to ${end.slice(8, 16)}`
     );
 
+  it("counts the event's own start as the first of its listed dates, once", () => {
+    const all = ["02T09:00 to 02T10:00", "05T09:00 to 05T10:00", "07T09:00 to 07T10:00"];
+    expect(times(...utc, "RDATE:20261107T090000Z,20261105T090000Z")).toEqual(all);
+    expect(times(...utc, "RDATE:20261102T090000Z,20261105T090000Z,20261107T090000Z")).toEqual(all);
+    expect(times(...utc, "RDATE:20261105T090000Z,20261107T090000Z", "EXDATE:20261102T090000Z")).toEqual(all.slice(1));
+    expect(times("DTSTART;VALUE=DATE:20261102", "RDATE;VALUE=DATE:20261105")).toEqual([
+      "02T00:00 to 03T00:00",
+      "05T00:00 to 06T00:00"
+    ]);
+  });
+
+  it("shows a date once when it is listed and also given by the rule", () => {
+    expect(times(...utc, "RRULE:FREQ=DAILY;COUNT=2", "RDATE:20261103T090000Z")).toEqual([
+      "02T09:00 to 02T10:00",
+      "03T09:00 to 03T10:00"
+    ]);
+  });
+
   it("includes the whole last day of a timed series that ends on a date", () => {
     expect(times(...utc, "RRULE:FREQ=DAILY;UNTIL=20261104").at(-1)).toBe("04T09:00 to 04T10:00");
     // 20:00 on the 4th in New York is already the 5th in UTC.
