@@ -63,8 +63,13 @@ export const fillInZones = (vevent: ICAL.Component): void => {
   // changed repeat: it has no rule, and reading an unreadable one here would lose the whole series.
   if (vevent.hasProperty("recurrence-id") || !dtstart || !isTime(dtstart)) return;
   const { zone } = dtstart.getFirstValue() as ICAL.Time;
-  for (const rule of vevent.getAllProperties("rrule")) {
-    const { until } = rule.getFirstValue() as ICAL.Recur;
-    if (until && !until.isDate && until.zone === ICAL.Timezone.localTimezone) until.zone = zone;
+  for (const property of vevent.getAllProperties("rrule")) {
+    const rule = property.getFirstValue() as ICAL.Recur;
+    const { until } = rule;
+    if (until?.isDate) {
+      // Only a date: the whole of that day counts, not just its midnight.
+      const { year, month, day } = until;
+      rule.until = new ICAL.Time({ year, month, day, hour: 23, minute: 59, second: 59, isDate: false }, zone);
+    } else if (until && until.zone === ICAL.Timezone.localTimezone) until.zone = zone;
   }
 };
