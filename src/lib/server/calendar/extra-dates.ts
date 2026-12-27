@@ -1,25 +1,29 @@
 import ICAL from "ical.js";
 
+/** When something of this length ends. Hours are real ones, also when the clocks change on the way. */
+export const endAfter = (start: ICAL.Time, length: ICAL.Duration): ICAL.Time => {
+  const { weeks, days, hours, minutes, seconds, isNegative } = length;
+  const end = start.clone();
+  end.addDuration(new ICAL.Duration({ weeks, days, isNegative }));
+  // Only days follow the clock, so the rest is added in UTC, which never changes.
+  const inUtc = end.convertToZone(ICAL.Timezone.utcTimezone);
+  inUtc.addDuration(new ICAL.Duration({ hours, minutes, seconds, isNegative }));
+  return inUtc;
+};
+
 /**
- * Rewrites the dates an event lists itself (RDATE) into a form ical.js follows correctly. Returns
- * when each one with its own length ends, by its start in milliseconds. Needs `fillInZones` first.
+ * Takes the periods, dates with their own length, out of an event's listed dates (RDATE) and
+ * returns them: ical.js can't sort them among other dates and throws. Also makes it count the
+ * event's own start, which it leaves out when there is no rule. Needs `fillInZones` first.
  */
-export const readExtraDates = (vevent: ICAL.Component): Map<number, ICAL.Time> => {
-  const ends = new Map<number, ICAL.Time>();
+export const takePeriods = (vevent: ICAL.Component): { start: ICAL.Time; end: ICAL.Time }[] => {
+  const listed = vevent.getAllProperties("rdate").filter(({ type }) => type === "period");
+  const periods = listed.flatMap((property) => property.getValues() as ICAL.Period[]);
+  for (const property of listed) vevent.removeProperty(property);
 
-  // ical.js can't sort periods among other dates and throws, so leave only their starts.
-  for (const property of vevent.getAllProperties("rdate")) {
-    if (property.type !== "period") continue;
-    const periods = property.getValues() as ICAL.Period[];
-    for (const period of periods) ends.set(period.start.toJSDate().getTime(), period.getEnd());
-    vevent.removeProperty(property);
-    for (const { start } of periods) vevent.addPropertyWithValue("rdate", start);
-  }
-
-  // Without a rule, ical.js leaves out the event's own start. A rule that gives only that adds it.
   if (vevent.hasProperty("rdate") && !vevent.hasProperty("rrule")) {
     vevent.addPropertyWithValue("rrule", new ICAL.Recur({ freq: "DAILY", count: 1 }));
   }
 
-  return ends;
+  return periods.map(({ start, end, duration }) => ({ start, end: end ?? endAfter(start, duration) }));
 };

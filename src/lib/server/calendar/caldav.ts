@@ -2,7 +2,7 @@ import ICAL from "ical.js";
 import { XMLParser } from "fast-xml-parser";
 import * as Effect from "effect/Effect";
 import { CalDavBadResponseError, davRequest, errorName, type CalDavError } from "./dav-request";
-import { readExtraDates } from "./extra-dates";
+import { endAfter, takePeriods } from "./extra-dates";
 import { fillInZones } from "./zones";
 
 export interface TimeSlot {
@@ -295,18 +295,40 @@ export function parseSlots(
 
   const instant = (time: ICAL.Time) => time.toJSDate().getTime();
 
+  /** Adds one date of an event. ical.js counts a length (DURATION) by the clock, so that end is worked out here. */
+  const addDate = ({ component }: ICAL.Event, start: ICAL.Time, end: ICAL.Time) => {
+    if (!isBusyComponent(component)) return;
+    const length = component.hasProperty("dtend") ? null : component.getFirstPropertyValue("duration");
+    addSlot(start, length && !start.isDate ? endAfter(start, length as ICAL.Duration) : end);
+  };
+
   /** Adds an event, or every repeat of it except the ones in `overrides`, which are added on their own. */
   const addSeries = (vevent: ICAL.Component, overrides: ICAL.Component[]) => {
-    const ownEnds = readExtraDates(vevent);
+    const periods = takePeriods(vevent);
     const event = new ICAL.Event(vevent, { exceptions: overrides });
     const overridden = new Set(
       overrides.map((override) => instant(override.getFirstPropertyValue("recurrence-id") as ICAL.Time))
     );
 
+    // ical.js misses a removed date (EXDATE) that is both listed and given by the rule, so check here too.
+    const exdates = vevent.getAllProperties("exdate").flatMap((exdate) => exdate.getValues() as ICAL.Time[]);
+    const removedTimes = new Set(exdates.filter(({ isDate }) => !isDate).map(instant));
+    const removedDays = new Set(exdates.filter(({ isDate }) => isDate).map(formatDateOnly));
+    /** Whether a date was removed, or is added on its own because it was changed. */
+    const isReplaced = (time: ICAL.Time) =>
+      removedTimes.has(instant(time)) ||
+      removedDays.has(formatDateOnly(time)) ||
+      overridden.has(instant(time)) ||
+      // The text matches too when the override's RECURRENCE-ID leaves out the time zone.
+      time.toString() in event.exceptions;
+
+    // Each period is busy for as long as it says, whatever else starts at the same time.
+    if (isBusyComponent(vevent)) {
+      for (const { start, end } of periods) if (!isReplaced(start)) addSlot(start, end);
+    }
+
     if (!event.isRecurring()) {
-      if (isBusyComponent(vevent) && !overridden.has(instant(event.startDate))) {
-        addSlot(event.startDate, event.endDate);
-      }
+      if (!isReplaced(event.startDate)) addDate(event, event.startDate, event.endDate);
       return;
     }
 
@@ -326,12 +348,9 @@ export function parseSlots(
       const repeated = instant(repeat) === previous;
       previous = instant(repeat);
 
-      // The text matches too when the override's RECURRENCE-ID leaves out the time zone.
-      if (!repeated && !overridden.has(instant(repeat)) && !(repeat.toString() in event.exceptions)) {
+      if (!repeated && !isReplaced(repeat)) {
         const details = event.getOccurrenceDetails(repeat);
-        // A change to all later repeats sets their length too.
-        const ownEnd = details.item === event ? ownEnds.get(instant(repeat)) : undefined;
-        if (isBusyComponent(details.item.component)) addSlot(details.startDate, ownEnd ?? details.endDate);
+        addDate(details.item, details.startDate, details.endDate);
       }
 
       iterations += 1;
@@ -386,9 +405,9 @@ export function parseSlots(
         // in a free series, or be the only repeat this calendar was invited to.
         for (const override of overrides) {
           const repeat = instant(override.getFirstPropertyValue("recurrence-id") as ICAL.Time);
-          if (!isBusyComponent(override) || removed.has(`${uidOf(override)}|${repeat}`)) continue;
+          if (removed.has(`${uidOf(override)}|${repeat}`)) continue;
           const event = new ICAL.Event(override);
-          addSlot(event.startDate, event.endDate);
+          addDate(event, event.startDate, event.endDate);
         }
         read = true;
       } catch (e) {
