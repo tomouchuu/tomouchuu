@@ -128,12 +128,12 @@ describe("NowPlaying component", () => {
     const textOf = (container: HTMLElement) => container.querySelector("p")?.textContent?.replace(/\s+/g, " ").trim();
     mockQuery({ status: "success", data: ciderTrack });
     const english = await render(NowPlaying);
-    expect(textOf(english.container)).toMatch(/ by Phoebe Bridgers,.* from Primetime$/);
+    expect(textOf(english.container)).toMatch(/ by Phoebe Bridgers, Guest from Primetime$/);
     await english.unmount();
 
     overwriteGetLocale(() => "ja");
     const japanese = await render(NowPlaying);
-    expect(textOf(japanese.container)).toMatch(/^再生中： On Video アーティスト：Phoebe Bridgers,.* アルバム：Primetime$/);
+    expect(textOf(japanese.container)).toMatch(/^再生中： On Video アーティスト：Phoebe Bridgers, Guest アルバム：Primetime$/);
   });
 
   it("shows an error message when loading fails", async () => {
