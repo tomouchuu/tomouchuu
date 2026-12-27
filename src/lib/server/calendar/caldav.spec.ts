@@ -345,6 +345,35 @@ describe("parseSlots: extra dates and the end of a series", () => {
     ]);
   });
 
+  it("leaves out a removed date that is listed and also given by the rule or the start", () => {
+    expect(times(...utc, "RDATE:20261102T090000Z,20261105T090000Z", "EXDATE:20261102T090000Z")).toEqual(["05T09:00 to 05T10:00"]);
+    expect(times(...utc, "RRULE:FREQ=DAILY;COUNT=2", "RDATE:20261103T090000Z", "EXDATE:20261103T090000Z")).toEqual([
+      "02T09:00 to 02T10:00"
+    ]);
+    expect(times(...utc, "RRULE:FREQ=DAILY;COUNT=2", "RDATE:20261103T090000Z", "EXDATE;VALUE=DATE:20261103")).toEqual([
+      "02T09:00 to 02T10:00"
+    ]);
+  });
+
+  it("doesn't let a short period cut a longer busy time that starts with it", () => {
+    const shown = times(...utc, "RRULE:FREQ=DAILY;COUNT=2", "RDATE;VALUE=PERIOD:20261103T090000Z/PT3H,20261103T090000Z/PT15M");
+    expect(shown).toContain("03T09:00 to 03T10:00");
+    expect(shown).toContain("03T09:00 to 03T12:00");
+  });
+
+  it("counts real hours when the clocks change during an event or a period", () => {
+    const start = "TZID=Europe/London:20270328T003000";
+    const slots = (...props: string[]) =>
+      parse(report(vcalendar(vevent("length", ...props))), "2027-03-28T00:00:00Z", "2027-03-30T00:00:00Z");
+    const threeHours = [timed("2027-03-28T00:30:00.000Z", "2027-03-28T03:30:00.000Z")];
+
+    expect(slots(`DTSTART;${start}`, "DURATION:PT3H")).toEqual(threeHours);
+    expect(slots("DTSTART;TZID=Europe/London:20270327T003000", "DURATION:PT3H", "RRULE:FREQ=DAILY;COUNT=2")).toEqual(threeHours);
+    expect(slots("DTSTART:20261102T090000Z", "DTEND:20261102T100000Z", `RDATE;VALUE=PERIOD;${start}/PT3H`)).toEqual(threeHours);
+    // A day is until the same time tomorrow, here 23 hours.
+    expect(slots(`DTSTART;${start}`, "DURATION:P1D")).toEqual([timed("2027-03-28T00:30:00.000Z", "2027-03-28T23:30:00.000Z")]);
+  });
+
   it("gives a listed period its own length and keeps the other repeats", () => {
     const periods = "RDATE;VALUE=PERIOD:20261105T110000Z/PT3H,20261103T110000Z/20261103T113000Z";
     expect(times(...utc, "RRULE:FREQ=WEEKLY;COUNT=2", "RDATE:20261104T090000Z", periods)).toEqual([
