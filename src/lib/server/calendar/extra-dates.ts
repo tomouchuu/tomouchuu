@@ -13,13 +13,24 @@ export const endAfter = (start: ICAL.Time, length: ICAL.Duration): ICAL.Time => 
 
 /**
  * Takes the periods, dates with their own length, out of an event's listed dates (RDATE) and
- * returns them: ical.js can't sort them among other dates and throws. Also makes it count the
- * event's own start, which it leaves out when there is no rule. Needs `fillInZones` first.
+ * returns them: ical.js can't sort them among other dates and throws. Also gives listed dates the
+ * event's time, and makes ical.js count the event's own start, which it leaves out without a rule. Needs `fillInZones` first.
  */
 export const takePeriods = (vevent: ICAL.Component): { start: ICAL.Time; end: ICAL.Time }[] => {
   const listed = vevent.getAllProperties("rdate").filter(({ type }) => type === "period");
   const periods = listed.flatMap((property) => property.getValues() as ICAL.Period[]);
   for (const property of listed) vevent.removeProperty(property);
+
+  // A date without a time, on an event that has one, is that day at the event's usual time.
+  const start = vevent.getFirstPropertyValue("dtstart") as ICAL.Time;
+  for (const property of start.isDate ? [] : vevent.getAllProperties("rdate")) {
+    if (property.type !== "date") continue;
+    vevent.removeProperty(property);
+    for (const { year, month, day } of property.getValues() as ICAL.Time[]) {
+      const { hour, minute, second, zone } = start;
+      vevent.addPropertyWithValue("rdate", new ICAL.Time({ year, month, day, hour, minute, second, isDate: false }, zone));
+    }
+  }
 
   if (vevent.hasProperty("rdate") && !vevent.hasProperty("rrule")) {
     vevent.addPropertyWithValue("rrule", new ICAL.Recur({ freq: "DAILY", count: 1 }));

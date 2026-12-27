@@ -340,13 +340,14 @@ export function parseSlots(
 
     const iterator = event.iterator();
     let iterations = 0;
-    let previous: ICAL.Time | undefined;
+    const seen = new Set<string>();
     for (let repeat = iterator.next(); repeat; repeat = iterator.next()) {
       if (instant(repeat) >= rangeEndMs + earliest) break;
 
       // A date can be both listed and given by the rule: it is still one repeat.
-      const repeated = previous?.isDate === repeat.isDate && instant(previous) === instant(repeat);
-      previous = repeat;
+      const key = `${repeat.isDate}|${instant(repeat)}`;
+      const repeated = seen.has(key);
+      seen.add(key);
 
       if (!repeated && !isReplaced(repeat)) {
         const details = event.getOccurrenceDetails(repeat);
