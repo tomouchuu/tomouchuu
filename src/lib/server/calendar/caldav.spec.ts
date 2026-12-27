@@ -319,6 +319,21 @@ describe("parseSlots: recurring events", () => {
   });
 });
 
+describe("parseSlots: extra dates and the end of a series", () => {
+  const utc = ["DTSTART:20261102T090000Z", "DTEND:20261102T100000Z"];
+  const newYork = ["DTSTART;TZID=America/New_York:20261102T200000", "DTEND;TZID=America/New_York:20261102T210000"];
+  const times = (...props: string[]) =>
+    parse(report(vcalendar(vevent("extra", ...props))), "2026-11-01T00:00:00Z", "2026-12-01T00:00:00Z").map(
+      ({ start, end }) => `${start.slice(8, 16)} to ${end.slice(8, 16)}`
+    );
+
+  it("includes the whole last day of a timed series that ends on a date", () => {
+    expect(times(...utc, "RRULE:FREQ=DAILY;UNTIL=20261104").at(-1)).toBe("04T09:00 to 04T10:00");
+    // 20:00 on the 4th in New York is already the 5th in UTC.
+    expect(times(...newYork, "RRULE:FREQ=DAILY;UNTIL=20261104").at(-1)).toBe("05T01:00 to 05T02:00");
+  });
+});
+
 describe("parseSlots: changed repeats", () => {
   const november = ["2026-11-01T00:00:00Z", "2026-12-01T00:00:00Z"] as const;
   /** Every Monday 09:00-10:00 from 2 November 2026, five of them in that month. */
